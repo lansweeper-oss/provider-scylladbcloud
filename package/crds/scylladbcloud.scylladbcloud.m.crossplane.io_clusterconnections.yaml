@@ -86,7 +86,7 @@ spec:
                     type: string
                   status:
                     description: |-
-                      Connection Status
+                      The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
                     type: string
                   type:
                     description: |-
@@ -134,7 +134,7 @@ spec:
                     type: string
                   status:
                     description: |-
-                      Connection Status
+                      The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
                     type: string
                   type:
                     description: |-
@@ -260,7 +260,7 @@ spec:
                     type: string
                   status:
                     description: |-
-                      Connection Status
+                      The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
                     type: string
                   type:
                     description: |-

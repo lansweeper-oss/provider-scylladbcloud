@@ -21,9 +21,6 @@ var expectedKinds = map[string]string{
 	"scylladbcloud_vpc_peering":        "VpcPeering",
 }
 
-// The upstream VPC peering docs still use peer_cidr_block, which the provider
-// replaced with the peer_cidr_blocks list; generated examples must use the
-// current field or they fail schema validation.
 func TestVpcPeeringExamplesUseCurrentCIDRField(t *testing.T) {
 	for scope, p := range map[string]*ujconfig.Provider{"Cluster": GetProvider(provider.New(context.Background())), "Namespaced": GetProviderNamespaced(provider.New(context.Background()))} {
 		t.Run(scope, func(t *testing.T) {

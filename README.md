@@ -7,7 +7,7 @@ generation tools, it runs the upstream Terraform provider in-process and exposes
 XRM-conformant managed resources for clusters, serverless clusters, cluster
 connections, allowlist rules and VPC peerings.
 
-[![Upstream Terraform Provider](https://img.shields.io/badge/upstream_terraform_provider-v1.13.0-blue?logo=terraform)](https://github.com/scylladb/terraform-provider-scylladbcloud/tree/v1.13.0)
+[![Upstream Terraform Provider](https://img.shields.io/badge/upstream_terraform_provider-v1.14.0-blue?logo=terraform)](https://github.com/scylladb/terraform-provider-scylladbcloud/tree/v1.14.0)
 
 ## Getting Started
 

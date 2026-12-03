@@ -604,6 +604,11 @@ func (in *ClusterInitParameters) DeepCopyInto(out *ClusterInitParameters) {
 		*out = new(string)
 		**out = **in
 	}
+	if in.ReplicationFactor != nil {
+		in, out := &in.ReplicationFactor, &out.ReplicationFactor
+		*out = new(int64)
+		**out = **in
+	}
 	if in.Scaling != nil {
 		in, out := &in.Scaling, &out.Scaling
 		*out = make([]ScalingInitParameters, len(*in))
@@ -781,6 +786,11 @@ func (in *ClusterObservation) DeepCopyInto(out *ClusterObservation) {
 		*out = new(string)
 		**out = **in
 	}
+	if in.ReplicationFactor != nil {
+		in, out := &in.ReplicationFactor, &out.ReplicationFactor
+		*out = new(int64)
+		**out = **in
+	}
 	if in.RequestID != nil {
 		in, out := &in.RequestID, &out.RequestID
 		*out = new(int64)
@@ -899,6 +909,11 @@ func (in *ClusterParameters) DeepCopyInto(out *ClusterParameters) {
 	if in.Region != nil {
 		in, out := &in.Region, &out.Region
 		*out = new(string)
+		**out = **in
+	}
+	if in.ReplicationFactor != nil {
+		in, out := &in.ReplicationFactor, &out.ReplicationFactor
+		*out = new(int64)
 		**out = **in
 	}
 	if in.Scaling != nil {

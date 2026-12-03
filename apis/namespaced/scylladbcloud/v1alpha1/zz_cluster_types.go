@@ -19,8 +19,8 @@ type ClusterInitParameters struct {
 	// The write isolation policy. Used only for the ALTERNATOR API interface.
 	AlternatorWriteIsolation *string `json:"alternatorWriteIsolation,omitempty" tf:"alternator_write_isolation,omitempty"`
 
-	// az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
-	// Availability zone IDs where cluster nodes are provisioned. Provide exactly 3 distinct AZ IDs (e.g. ["use1-az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
+	// az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
+	// Availability zone IDs where cluster nodes are provisioned (e.g. ["use1-az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
 	// +listType=set
 	AvailabilityZoneIds []*string `json:"availabilityZoneIds,omitempty" tf:"availability_zone_ids,omitempty"`
 
@@ -53,7 +53,7 @@ type ClusterInitParameters struct {
 	EncryptionAtRest []EncryptionAtRestInitParameters `json:"encryptionAtRest,omitempty" tf:"encryption_at_rest,omitempty"`
 
 	// creation.
-	// Minimum number of nodes in the cluster. Required for Standard clusters; must be at least 3 and divisible by 3. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
+	// Minimum number of nodes in the cluster. Required for Standard clusters. Must be at least 3 and a multiple of `replication_factor`, because each rack gets the same number of nodes. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
 	MinNodes *int64 `json:"minNodes,omitempty" tf:"min_nodes,omitempty"`
 
 	// (String) The name of the cluster.
@@ -71,6 +71,10 @@ type ClusterInitParameters struct {
 	// east-1).
 	// The cloud region to deploy the cluster in (e.g. us-east-1).
 	Region *string `json:"region,omitempty" tf:"region,omitempty"`
+
+	// (Number) The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+	// The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+	ReplicationFactor *int64 `json:"replicationFactor,omitempty" tf:"replication_factor,omitempty"`
 
 	// (Block List, Max: 1) Defines the autoscaling policy for an X Cloud cluster. Mutually exclusive with node_type and min_nodes. When present, the control plane manages scaling automatically based on the policy defined below. (see below for nested schema)
 	// Defines the autoscaling policy for an X Cloud cluster. Mutually exclusive with `node_type` and `min_nodes`. When present, the control plane manages scaling automatically based on the policy defined below.
@@ -91,8 +95,8 @@ type ClusterObservation struct {
 	// The write isolation policy. Used only for the ALTERNATOR API interface.
 	AlternatorWriteIsolation *string `json:"alternatorWriteIsolation,omitempty" tf:"alternator_write_isolation,omitempty"`
 
-	// az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
-	// Availability zone IDs where cluster nodes are provisioned. Provide exactly 3 distinct AZ IDs (e.g. ["use1-az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
+	// az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
+	// Availability zone IDs where cluster nodes are provisioned (e.g. ["use1-az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
 	// +listType=set
 	AvailabilityZoneIds []*string `json:"availabilityZoneIds,omitempty" tf:"availability_zone_ids,omitempty"`
 
@@ -140,7 +144,7 @@ type ClusterObservation struct {
 	ID *string `json:"id,omitempty" tf:"id,omitempty"`
 
 	// creation.
-	// Minimum number of nodes in the cluster. Required for Standard clusters; must be at least 3 and divisible by 3. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
+	// Minimum number of nodes in the cluster. Required for Standard clusters. Must be at least 3 and a multiple of `replication_factor`, because each rack gets the same number of nodes. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
 	MinNodes *int64 `json:"minNodes,omitempty" tf:"min_nodes,omitempty"`
 
 	// (String) The name of the cluster.
@@ -171,6 +175,10 @@ type ClusterObservation struct {
 	// The cloud region to deploy the cluster in (e.g. us-east-1).
 	Region *string `json:"region,omitempty" tf:"region,omitempty"`
 
+	// (Number) The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+	// The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+	ReplicationFactor *int64 `json:"replicationFactor,omitempty" tf:"replication_factor,omitempty"`
+
 	// (Number) The cluster creation request ID.
 	// The cluster creation request ID.
 	RequestID *int64 `json:"requestId,omitempty" tf:"request_id,omitempty"`
@@ -183,8 +191,8 @@ type ClusterObservation struct {
 	// Scylla version. The latest version will be used by default.
 	ScyllaVersion *string `json:"scyllaVersion,omitempty" tf:"scylla_version,omitempty"`
 
-	// (String) The cluster status.
-	// The cluster status.
+	// (String) The cluster status from the API, for example ACTIVE. Destroy or replace a cluster with status CREATE_FAILED.
+	// The cluster status from the API, for example `ACTIVE`. Destroy or replace a cluster with status `CREATE_FAILED`.
 	Status *string `json:"status,omitempty" tf:"status,omitempty"`
 
 	// (String) The type of user API interface. Valid values are CQL or ALTERNATOR.
@@ -199,8 +207,8 @@ type ClusterParameters struct {
 	// +kubebuilder:validation:Optional
 	AlternatorWriteIsolation *string `json:"alternatorWriteIsolation,omitempty" tf:"alternator_write_isolation,omitempty"`
 
-	// az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
-	// Availability zone IDs where cluster nodes are provisioned. Provide exactly 3 distinct AZ IDs (e.g. ["use1-az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
+	// az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
+	// Availability zone IDs where cluster nodes are provisioned (e.g. ["use1-az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
 	// +kubebuilder:validation:Optional
 	// +listType=set
 	AvailabilityZoneIds []*string `json:"availabilityZoneIds,omitempty" tf:"availability_zone_ids,omitempty"`
@@ -241,7 +249,7 @@ type ClusterParameters struct {
 	EncryptionAtRest []EncryptionAtRestParameters `json:"encryptionAtRest,omitempty" tf:"encryption_at_rest,omitempty"`
 
 	// creation.
-	// Minimum number of nodes in the cluster. Required for Standard clusters; must be at least 3 and divisible by 3. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
+	// Minimum number of nodes in the cluster. Required for Standard clusters. Must be at least 3 and a multiple of `replication_factor`, because each rack gets the same number of nodes. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
 	// +kubebuilder:validation:Optional
 	MinNodes *int64 `json:"minNodes,omitempty" tf:"min_nodes,omitempty"`
 
@@ -264,6 +272,11 @@ type ClusterParameters struct {
 	// The cloud region to deploy the cluster in (e.g. us-east-1).
 	// +kubebuilder:validation:Optional
 	Region *string `json:"region,omitempty" tf:"region,omitempty"`
+
+	// (Number) The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+	// The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+	// +kubebuilder:validation:Optional
+	ReplicationFactor *int64 `json:"replicationFactor,omitempty" tf:"replication_factor,omitempty"`
 
 	// (Block List, Max: 1) Defines the autoscaling policy for an X Cloud cluster. Mutually exclusive with node_type and min_nodes. When present, the control plane manages scaling automatically based on the policy defined below. (see below for nested schema)
 	// Defines the autoscaling policy for an X Cloud cluster. Mutually exclusive with `node_type` and `min_nodes`. When present, the control plane manages scaling automatically based on the policy defined below.

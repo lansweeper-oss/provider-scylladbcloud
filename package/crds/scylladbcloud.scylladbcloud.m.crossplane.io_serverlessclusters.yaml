@@ -35,6 +35,10 @@ spec:
     schema:
       openAPIV3Schema:
         description: ServerlessCluster is the Schema for the ServerlessClusters API.
+          Deprecated. This resource will be removed in v2.0.0. Before you upgrade,
+          create a scylladbcloud_cluster, move your data to it, and remove this resource.
+          A scylladbcloud_cluster cannot take over a serverless cluster. Removing
+          this resource deletes the serverless cluster.
         properties:
           apiVersion:
             description: |-

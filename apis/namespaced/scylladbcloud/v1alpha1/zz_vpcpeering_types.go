@@ -19,24 +19,24 @@ type VpcPeeringInitParameters struct {
 	// Whether to allow CQL traffic
 	AllowCql *bool `json:"allowCql,omitempty" tf:"allow_cql,omitempty"`
 
-	// (Number) Cluster ID
-	// Cluster ID
+	// (Number) Cluster ID. Changing it replaces the peering.
+	// Cluster ID. Changing it replaces the peering.
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
 
-	// (String) Cluster datacenter name
-	// Cluster datacenter name
+	// (String) Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
+	// Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
 	Datacenter *string `json:"datacenter,omitempty" tf:"datacenter,omitempty"`
 
 	// (String) Peer Account ID
 	// Peer Account ID
 	PeerAccountID *string `json:"peerAccountId,omitempty" tf:"peer_account_id,omitempty"`
 
-	// (List of String) Peer VPC CIDR block list
-	// Peer VPC CIDR block list
+	// refresh=false. If the original private cluster was deleted and only public clusters still use its network, check in AWS or GCP that the peering is gone after destroy. Changing it replaces the peering.
+	// Peer VPC CIDR block list, not empty. Required for AWS. For GCP, it defaults to the auto mode subnet range of `peer_region` when the plan knows `peer_region` and `cluster_id` and the provider has a default CIDR block for that region, and it is required otherwise. If the original private cluster was deleted and only public clusters still use its network, check in AWS or GCP that the peering is gone after destroy. Changing it replaces the peering.
 	PeerCidrBlocks []*string `json:"peerCidrBlocks,omitempty" tf:"peer_cidr_blocks,omitempty"`
 
-	// (String) Peer VPC region
-	// Peer VPC region
+	// in region must be enabled in the peer AWS account. For GCP, it is used only to pick the default peer_cidr_blocks, but a change still replaces the peering.
+	// Peer VPC region, in any letter case. For AWS, any AWS region, including regions where ScyllaDB Cloud does not deploy clusters; an opt-in region must be enabled in the peer AWS account. For GCP, it is used only to pick the default `peer_cidr_blocks`, but a change still replaces the peering.
 	PeerRegion *string `json:"peerRegion,omitempty" tf:"peer_region,omitempty"`
 
 	// (String) Peer VPC ID
@@ -50,16 +50,16 @@ type VpcPeeringObservation struct {
 	// Whether to allow CQL traffic
 	AllowCql *bool `json:"allowCql,omitempty" tf:"allow_cql,omitempty"`
 
-	// (Number) Cluster ID
-	// Cluster ID
+	// (Number) Cluster ID. Changing it replaces the peering.
+	// Cluster ID. Changing it replaces the peering.
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
 
 	// (String) VPC peering connection id
 	// VPC peering connection id
 	ConnectionID *string `json:"connectionId,omitempty" tf:"connection_id,omitempty"`
 
-	// (String) Cluster datacenter name
-	// Cluster datacenter name
+	// (String) Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
+	// Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
 	Datacenter *string `json:"datacenter,omitempty" tf:"datacenter,omitempty"`
 
 	// (String) The ID of this resource.
@@ -73,12 +73,12 @@ type VpcPeeringObservation struct {
 	// Peer Account ID
 	PeerAccountID *string `json:"peerAccountId,omitempty" tf:"peer_account_id,omitempty"`
 
-	// (List of String) Peer VPC CIDR block list
-	// Peer VPC CIDR block list
+	// refresh=false. If the original private cluster was deleted and only public clusters still use its network, check in AWS or GCP that the peering is gone after destroy. Changing it replaces the peering.
+	// Peer VPC CIDR block list, not empty. Required for AWS. For GCP, it defaults to the auto mode subnet range of `peer_region` when the plan knows `peer_region` and `cluster_id` and the provider has a default CIDR block for that region, and it is required otherwise. If the original private cluster was deleted and only public clusters still use its network, check in AWS or GCP that the peering is gone after destroy. Changing it replaces the peering.
 	PeerCidrBlocks []*string `json:"peerCidrBlocks,omitempty" tf:"peer_cidr_blocks,omitempty"`
 
-	// (String) Peer VPC region
-	// Peer VPC region
+	// in region must be enabled in the peer AWS account. For GCP, it is used only to pick the default peer_cidr_blocks, but a change still replaces the peering.
+	// Peer VPC region, in any letter case. For AWS, any AWS region, including regions where ScyllaDB Cloud does not deploy clusters; an opt-in region must be enabled in the peer AWS account. For GCP, it is used only to pick the default `peer_cidr_blocks`, but a change still replaces the peering.
 	PeerRegion *string `json:"peerRegion,omitempty" tf:"peer_region,omitempty"`
 
 	// (String) Peer VPC ID
@@ -97,13 +97,13 @@ type VpcPeeringParameters struct {
 	// +kubebuilder:validation:Optional
 	AllowCql *bool `json:"allowCql,omitempty" tf:"allow_cql,omitempty"`
 
-	// (Number) Cluster ID
-	// Cluster ID
+	// (Number) Cluster ID. Changing it replaces the peering.
+	// Cluster ID. Changing it replaces the peering.
 	// +kubebuilder:validation:Optional
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
 
-	// (String) Cluster datacenter name
-	// Cluster datacenter name
+	// (String) Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
+	// Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
 	// +kubebuilder:validation:Optional
 	Datacenter *string `json:"datacenter,omitempty" tf:"datacenter,omitempty"`
 
@@ -112,13 +112,13 @@ type VpcPeeringParameters struct {
 	// +kubebuilder:validation:Optional
 	PeerAccountID *string `json:"peerAccountId,omitempty" tf:"peer_account_id,omitempty"`
 
-	// (List of String) Peer VPC CIDR block list
-	// Peer VPC CIDR block list
+	// refresh=false. If the original private cluster was deleted and only public clusters still use its network, check in AWS or GCP that the peering is gone after destroy. Changing it replaces the peering.
+	// Peer VPC CIDR block list, not empty. Required for AWS. For GCP, it defaults to the auto mode subnet range of `peer_region` when the plan knows `peer_region` and `cluster_id` and the provider has a default CIDR block for that region, and it is required otherwise. If the original private cluster was deleted and only public clusters still use its network, check in AWS or GCP that the peering is gone after destroy. Changing it replaces the peering.
 	// +kubebuilder:validation:Optional
 	PeerCidrBlocks []*string `json:"peerCidrBlocks,omitempty" tf:"peer_cidr_blocks,omitempty"`
 
-	// (String) Peer VPC region
-	// Peer VPC region
+	// in region must be enabled in the peer AWS account. For GCP, it is used only to pick the default peer_cidr_blocks, but a change still replaces the peering.
+	// Peer VPC region, in any letter case. For AWS, any AWS region, including regions where ScyllaDB Cloud does not deploy clusters; an opt-in region must be enabled in the peer AWS account. For GCP, it is used only to pick the default `peer_cidr_blocks`, but a change still replaces the peering.
 	// +kubebuilder:validation:Optional
 	PeerRegion *string `json:"peerRegion,omitempty" tf:"peer_region,omitempty"`
 
