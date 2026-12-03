@@ -78,7 +78,7 @@ spec:
                     type: string
                   availabilityZoneIds:
                     description: |-
-                      Availability zone IDs where cluster nodes are provisioned. Provide exactly 3 distinct AZ IDs (e.g. ["use1-az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
+                      Availability zone IDs where cluster nodes are provisioned (e.g. ["use1-az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
                     items:
                       type: string
                     type: array
@@ -126,7 +126,7 @@ spec:
                     type: array
                   minNodes:
                     description: |-
-                      Minimum number of nodes in the cluster. Required for Standard clusters; must be at least 3 and divisible by 3. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
+                      Minimum number of nodes in the cluster. Required for Standard clusters. Must be at least 3 and a multiple of `replication_factor`, because each rack gets the same number of nodes. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
                     format: int64
                     type: integer
                   name:
@@ -146,6 +146,11 @@ spec:
                     description: |-
                       The cloud region to deploy the cluster in (e.g. us-east-1).
                     type: string
+                  replicationFactor:
+                    description: |-
+                      The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+                    format: int64
+                    type: integer
                   scaling:
                     description: |-
                       Defines the autoscaling policy for an X Cloud cluster. Mutually exclusive with `node_type` and `min_nodes`. When present, the control plane manages scaling automatically based on the policy defined below.
@@ -221,7 +226,7 @@ spec:
                     type: string
                   availabilityZoneIds:
                     description: |-
-                      Availability zone IDs where cluster nodes are provisioned. Provide exactly 3 distinct AZ IDs (e.g. ["use1-az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
+                      Availability zone IDs where cluster nodes are provisioned (e.g. ["use1-az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
                     items:
                       type: string
                     type: array
@@ -269,7 +274,7 @@ spec:
                     type: array
                   minNodes:
                     description: |-
-                      Minimum number of nodes in the cluster. Required for Standard clusters; must be at least 3 and divisible by 3. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
+                      Minimum number of nodes in the cluster. Required for Standard clusters. Must be at least 3 and a multiple of `replication_factor`, because each rack gets the same number of nodes. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
                     format: int64
                     type: integer
                   name:
@@ -289,6 +294,11 @@ spec:
                     description: |-
                       The cloud region to deploy the cluster in (e.g. us-east-1).
                     type: string
+                  replicationFactor:
+                    description: |-
+                      The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+                    format: int64
+                    type: integer
                   scaling:
                     description: |-
                       Defines the autoscaling policy for an X Cloud cluster. Mutually exclusive with `node_type` and `min_nodes`. When present, the control plane manages scaling automatically based on the policy defined below.
@@ -451,7 +461,7 @@ spec:
                     type: string
                   availabilityZoneIds:
                     description: |-
-                      Availability zone IDs where cluster nodes are provisioned. Provide exactly 3 distinct AZ IDs (e.g. ["use1-az1", "use1-az4", "use1-az5"]). If omitted, zones are selected automatically.
+                      Availability zone IDs where cluster nodes are provisioned (e.g. ["use1-az1", "use1-az4", "use1-az5"]). Each rack goes in one zone, and the number of racks is the replication factor. Provide at most replication_factor distinct zone IDs. With fewer zones than racks, some zones get more than one rack. If omitted, zones are selected automatically.
                     items:
                       type: string
                     type: array
@@ -519,7 +529,7 @@ spec:
                     type: string
                   minNodes:
                     description: |-
-                      Minimum number of nodes in the cluster. Required for Standard clusters; must be at least 3 and divisible by 3. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
+                      Minimum number of nodes in the cluster. Required for Standard clusters. Must be at least 3 and a multiple of `replication_factor`, because each rack gets the same number of nodes. Must not be set when the scaling block is present, in which case it reads back as `0` and `node_count` reports the number of nodes the cluster currently runs. Increasing this value scales the cluster out; decreasing it scales the cluster in.
                     format: int64
                     type: integer
                   name:
@@ -556,6 +566,11 @@ spec:
                     description: |-
                       The cloud region to deploy the cluster in (e.g. us-east-1).
                     type: string
+                  replicationFactor:
+                    description: |-
+                      The number of copies of each row. ScyllaDB Cloud also uses it as the number of racks in the datacenter. Applies to Standard and X Cloud clusters. Defaults to 3. ScyllaDB Cloud sets the maximum. You can set it only when the cluster is created, so a change replaces the cluster.
+                    format: int64
+                    type: integer
                   requestId:
                     description: |-
                       The cluster creation request ID.
@@ -614,7 +629,7 @@ spec:
                     type: string
                   status:
                     description: |-
-                      The cluster status.
+                      The cluster status from the API, for example `ACTIVE`. Destroy or replace a cluster with status `CREATE_FAILED`.
                     type: string
                   userApiInterface:
                     description: |-

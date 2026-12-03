@@ -24,199 +24,6 @@ import (
 	"github.com/lansweeper-oss/provider-scylladbcloud/config"
 )
 
-// The manifests below are what a client puts in a plan request. Every
-// ProviderConfig references a Secret that exists nowhere, which the offline
-// diff server must never need.
-const (
-	clusterProviderConfig = `
-apiVersion: scylladbcloud.m.crossplane.io/v1beta1
-kind: ClusterProviderConfig
-metadata:
-  name: default
-spec:
-  credentials:
-    source: Secret
-    secretRef:
-      name: provider-secret
-      namespace: crossplane-system
-      key: credentials
-`
-	legacyProviderConfig = `
-apiVersion: scylladbcloud.crossplane.io/v1beta1
-kind: ProviderConfig
-metadata:
-  name: default
-spec:
-  credentials:
-    source: Secret
-    secretRef:
-      name: provider-secret
-      namespace: crossplane-system
-      key: credentials
-`
-	// A namespaced Cluster in a namespace of its own, referencing the
-	// cluster-scoped ClusterProviderConfig above. Its plan runs the upstream
-	// CustomizeDiff.
-	namespacedCluster = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
-kind: Cluster
-metadata:
-  name: example
-  namespace: team-a
-spec:
-  forProvider:
-    name: example
-    cloud: AWS
-    region: us-east-1
-    nodeType: i3.xlarge
-    minNodes: 3
-  providerConfigRef:
-    kind: ClusterProviderConfig
-    name: default
-`
-	// The actual state of a namespaced Cluster as the provider records it after
-	// a reconcile: the external name annotation and the observation the plan is
-	// computed against.
-	namespacedClusterActual = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
-kind: Cluster
-metadata:
-  name: example
-  namespace: team-a
-  annotations:
-    crossplane.io/external-name: "1234"
-spec:
-  forProvider:
-    name: example
-    cloud: AWS
-    region: us-east-1
-    nodeType: i3.xlarge
-    minNodes: 3
-  providerConfigRef:
-    kind: ClusterProviderConfig
-    name: default
-status:
-  atProvider:
-    id: "1234"
-    clusterId: 1234
-    name: example
-    cloud: AWS
-    region: us-east-1
-    nodeType: i3.xlarge
-    minNodes: 3
-    # Defaults and computed values that the upstream read records. They are all
-    # ForceNew, so an observation without them would plan a replacement: a plan
-    # is only as accurate as the observed state the request carries.
-    alternatorWriteIsolation: only_rmw_uses_lwt
-    enableDns: true
-    enableVpcPeering: true
-    userApiInterface: CQL
-    cidrBlock: 172.31.0.0/16
-    scyllaVersion: "2025.1.0"
-    nodeDiskSize: 950
-    availabilityZoneIds: [use1-az1, use1-az4, use1-az5]
-    encryptionAtRest:
-      - enabled: true
-        keyId: key-1234
-        provider: AWS
-`
-	namespacedClusterScaledOut = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
-kind: Cluster
-metadata:
-  name: example
-  namespace: team-a
-spec:
-  forProvider:
-    name: example
-    cloud: AWS
-    region: us-east-1
-    nodeType: i3.xlarge
-    minNodes: 6
-  providerConfigRef:
-    kind: ClusterProviderConfig
-    name: default
-`
-	namespacedClusterMoved = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
-kind: Cluster
-metadata:
-  name: example
-  namespace: team-a
-spec:
-  forProvider:
-    name: example
-    cloud: AWS
-    region: us-west-2
-    nodeType: i3.xlarge
-    minNodes: 3
-  providerConfigRef:
-    kind: ClusterProviderConfig
-    name: default
-`
-	// The actual state of a cluster-scoped AllowListRule.
-	clusterAllowListRuleActual = `
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
-kind: AllowListRule
-metadata:
-  name: example
-  annotations:
-    crossplane.io/external-name: "456"
-spec:
-  forProvider:
-    clusterId: 1234
-    cidrBlock: 203.0.113.10/32
-  providerConfigRef:
-    name: default
-status:
-  atProvider:
-    id: "456"
-    ruleId: 456
-    clusterId: 1234
-    cidrBlock: 203.0.113.10/32
-`
-	// cluster_id is updatable in place upstream.
-	clusterAllowListRuleOtherCluster = `
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
-kind: AllowListRule
-metadata:
-  name: example
-spec:
-  forProvider:
-    clusterId: 5678
-    cidrBlock: 203.0.113.10/32
-  providerConfigRef:
-    name: default
-`
-	// cidr_block is ForceNew upstream.
-	clusterAllowListRuleOtherCIDR = `
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
-kind: AllowListRule
-metadata:
-  name: example
-spec:
-  forProvider:
-    clusterId: 1234
-    cidrBlock: 203.0.113.20/32
-  providerConfigRef:
-    name: default
-`
-	missingProviderConfigCluster = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
-kind: Cluster
-metadata:
-  name: example
-  namespace: team-a
-spec:
-  forProvider:
-    name: example
-    region: us-east-1
-  providerConfigRef:
-    kind: ProviderConfig
-    name: missing
-`
-)
-
 // TestDiffServerPlan drives the diff gRPC server the way a client does, over a
 // unix socket, wired exactly as main wires it. It covers a namespaced resource
 // resolving a ClusterProviderConfig from its own namespace, every plan action,
@@ -252,6 +59,9 @@ func TestDiffServerPlan(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	client := diffv1alpha1.NewPlanServiceClient(conn)
+
+	rf2 := strings.Replace(namespacedCluster, "minNodes: 3", "minNodes: 4\n    replicationFactor: 2", 1)
+	observedRF3 := strings.Replace(namespacedClusterActual, "    clusterId: 1234", "    replicationFactor: 3\n    clusterId: 1234", 1)
 
 	type want struct {
 		action  diffv1alpha1.Action
@@ -297,6 +107,55 @@ func TestDiffServerPlan(t *testing.T) {
 				changes: map[string]string{"spec.forProvider.region": "us-east-1 -> us-west-2 (requires replace)"},
 			},
 		},
+		"NamespacedClusterReplicationFactorCreate": {
+			desired: rf2,
+			store:   []string{clusterProviderConfig},
+			want: want{
+				action: diffv1alpha1.Action_ACTION_CREATE,
+				changes: map[string]string{
+					"spec.forProvider.name":              "<unset> -> example",
+					"spec.forProvider.cloud":             "<unset> -> AWS",
+					"spec.forProvider.region":            "<unset> -> us-east-1",
+					"spec.forProvider.nodeType":          "<unset> -> i3.xlarge",
+					"spec.forProvider.minNodes":          "<unset> -> 4",
+					"spec.forProvider.replicationFactor": "<unset> -> 2",
+				},
+			},
+		},
+		"NamespacedClusterReplicationFactorChangeIsAReplace": {
+			desired: strings.Replace(rf2, "minNodes: 4", "minNodes: 6", 1),
+			actual:  observedRF3,
+			store:   []string{clusterProviderConfig},
+			want: want{
+				action: diffv1alpha1.Action_ACTION_REPLACE,
+				changes: map[string]string{
+					"spec.forProvider.minNodes":          "3 -> 6",
+					"spec.forProvider.replicationFactor": "3 -> 2 (requires replace)",
+				},
+			},
+		},
+		"NamespacedClusterReplicationFactorMissingFromOldState": {
+			desired: namespacedCluster,
+			actual:  namespacedClusterActual,
+			store:   []string{clusterProviderConfig},
+			want:    want{action: diffv1alpha1.Action_ACTION_NO_OP},
+		},
+		"NamespacedClusterReplicationFactorOmittedKeepsObservedValue": {
+			desired: namespacedCluster,
+			actual:  observedRF3,
+			store:   []string{clusterProviderConfig},
+			want:    want{action: diffv1alpha1.Action_ACTION_NO_OP},
+		},
+		"NamespacedClusterReplicationFactorRejectsUnevenRacks": {
+			desired: strings.Replace(rf2, "minNodes: 4", "minNodes: 3", 1),
+			store:   []string{clusterProviderConfig},
+			want:    want{code: codes.Internal, err: "min_nodes must be a multiple of replication_factor (2), got 3"},
+		},
+		"NamespacedClusterReplicationFactorRejectsTooManyZones": {
+			desired: strings.Replace(rf2, "    replicationFactor: 2", "    replicationFactor: 2\n    availabilityZoneIds: [use1-az1, use1-az4, use1-az5]", 1),
+			store:   []string{clusterProviderConfig},
+			want:    want{code: codes.Internal, err: "availability_zone_ids must have at most replication_factor (2) zones, got 3"},
+		},
 		"ClusterAllowListRuleUpdate": {
 			desired: clusterAllowListRuleOtherCluster,
 			actual:  clusterAllowListRuleActual,
@@ -326,6 +185,19 @@ func TestDiffServerPlan(t *testing.T) {
 			store:   []string{clusterProviderConfig},
 			want:    want{code: codes.Internal, err: "cannot get referenced ProviderConfig"},
 		},
+	}
+	initProviderCreate := cases["NamespacedClusterReplicationFactorCreate"]
+	initProviderCreate.desired = strings.Replace(rf2, "    replicationFactor: 2", "  initProvider:\n    replicationFactor: 2", 1)
+	cases["NamespacedClusterReplicationFactorInitProviderCreate"] = initProviderCreate
+	for name, tc := range cases {
+		if !strings.HasPrefix(name, "NamespacedClusterReplicationFactor") {
+			continue
+		}
+		toClusterScope := strings.NewReplacer("scylladbcloud.m.crossplane.io", "scylladbcloud.crossplane.io", "    kind: ClusterProviderConfig\n", "", "  namespace: team-a\n", "")
+		tc.desired = toClusterScope.Replace(tc.desired)
+		tc.actual = toClusterScope.Replace(tc.actual)
+		tc.store = []string{legacyProviderConfig}
+		cases[strings.TrimPrefix(name, "Namespaced")] = tc
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

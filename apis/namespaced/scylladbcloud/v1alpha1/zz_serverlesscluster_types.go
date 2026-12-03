@@ -130,7 +130,7 @@ type ServerlessClusterStatus struct {
 // +kubebuilder:subresource:status
 // +kubebuilder:storageversion
 
-// ServerlessCluster is the Schema for the ServerlessClusters API.
+// ServerlessCluster is the Schema for the ServerlessClusters API. Deprecated. This resource will be removed in v2.0.0. Before you upgrade, create a scylladbcloud_cluster, move your data to it, and remove this resource. A scylladbcloud_cluster cannot take over a serverless cluster. Removing this resource deletes the serverless cluster.
 // +kubebuilder:printcolumn:name="SYNCED",type="string",JSONPath=".status.conditions[?(@.type=='Synced')].status"
 // +kubebuilder:printcolumn:name="READY",type="string",JSONPath=".status.conditions[?(@.type=='Ready')].status"
 // +kubebuilder:printcolumn:name="EXTERNAL-NAME",type="string",JSONPath=".metadata.annotations.crossplane\\.io/external-name"

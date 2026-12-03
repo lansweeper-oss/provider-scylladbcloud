@@ -8,6 +8,7 @@ import (
 
 	ujconfig "github.com/crossplane/upjet/v2/pkg/config"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/scylladb/terraform-provider-scylladbcloud/pkg/provider"
 )
 
@@ -21,9 +22,6 @@ var expectedKinds = map[string]string{
 	"scylladbcloud_vpc_peering":        "VpcPeering",
 }
 
-// The upstream VPC peering docs still use peer_cidr_block, which the provider
-// replaced with the peer_cidr_blocks list; generated examples must use the
-// current field or they fail schema validation.
 func TestVpcPeeringExamplesUseCurrentCIDRField(t *testing.T) {
 	for scope, p := range map[string]*ujconfig.Provider{"Cluster": GetProvider(provider.New(context.Background())), "Namespaced": GetProviderNamespaced(provider.New(context.Background()))} {
 		t.Run(scope, func(t *testing.T) {
@@ -77,6 +75,27 @@ func TestResourceGroupsAndKinds(t *testing.T) {
 				}
 				if r.TerraformResource == nil {
 					t.Errorf("%s: TerraformResource is nil, want the in-process SDKv2 resource", name)
+				}
+			}
+		})
+	}
+}
+
+func TestClusterMinimumNodesValidation(t *testing.T) {
+	for scope, p := range map[string]*ujconfig.Provider{"Cluster": GetProvider(provider.New(context.Background())), "Namespaced": GetProviderNamespaced(provider.New(context.Background()))} {
+		t.Run(scope, func(t *testing.T) {
+			for nodes, wantError := range map[int]bool{2: true, 4: false} {
+				c := terraform.NewResourceConfigRaw(map[string]any{
+					"name":               "example",
+					"cloud":              "AWS",
+					"region":             "us-east-1",
+					"node_type":          "i3.xlarge",
+					"min_nodes":          nodes,
+					"replication_factor": 2,
+				})
+				diagnostics := p.Resources["scylladbcloud_cluster"].TerraformResource.Validate(c)
+				if diagnostics.HasError() != wantError {
+					t.Errorf("min_nodes=%d: want error %v, got %v", nodes, wantError, diagnostics)
 				}
 			}
 		})

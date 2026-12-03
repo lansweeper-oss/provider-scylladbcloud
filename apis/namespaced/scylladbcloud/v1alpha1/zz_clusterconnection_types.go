@@ -36,8 +36,8 @@ type ClusterConnectionInitParameters struct {
 	// Cluster Connection Name
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
-	// (String) Connection Status
-	// Connection Status
+	// (String) The connection status: ACTIVE or INACTIVE. A connection with INACTIVE is created as active and then turned off. AWS_PRIVATE_LINK and GCP_PRIVATE_SERVICE_CONNECT connections are always ACTIVE.
+	// The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
 	Status *string `json:"status,omitempty" tf:"status,omitempty"`
 
 	// (String) Connection Type
@@ -75,8 +75,8 @@ type ClusterConnectionObservation struct {
 	// Cluster Connection Name
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
-	// (String) Connection Status
-	// Connection Status
+	// (String) The connection status: ACTIVE or INACTIVE. A connection with INACTIVE is created as active and then turned off. AWS_PRIVATE_LINK and GCP_PRIVATE_SERVICE_CONNECT connections are always ACTIVE.
+	// The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
 	Status *string `json:"status,omitempty" tf:"status,omitempty"`
 
 	// (String) Connection Type
@@ -112,8 +112,8 @@ type ClusterConnectionParameters struct {
 	// +kubebuilder:validation:Optional
 	Name *string `json:"name,omitempty" tf:"name,omitempty"`
 
-	// (String) Connection Status
-	// Connection Status
+	// (String) The connection status: ACTIVE or INACTIVE. A connection with INACTIVE is created as active and then turned off. AWS_PRIVATE_LINK and GCP_PRIVATE_SERVICE_CONNECT connections are always ACTIVE.
+	// The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
 	// +kubebuilder:validation:Optional
 	Status *string `json:"status,omitempty" tf:"status,omitempty"`
 
