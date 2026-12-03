@@ -20,6 +20,10 @@ var kindOverrides = map[string]string{
 // is a Terraform TypeInt (Go *int64), and crossplane-tools only generates
 // reference resolvers for string and float64 fields.
 func Configure(p *config.Provider) {
+	p.BasePackages.ControllerMap = map[string]string{
+		"providerconfig":                   config.PackageNameConfig,
+		"scylladbcloud/clustercredentials": config.PackageNameConfig,
+	}
 	for name, kind := range kindOverrides {
 		p.AddResourceConfigurator(name, func(r *config.Resource) {
 			r.ShortGroup = resourcePrefix

@@ -75,6 +75,11 @@ func TestDiffServerPlan(t *testing.T) {
 		store   []string
 		want    want
 	}{
+		"NamespacedClusterCredentialsStayOffline": {
+			desired: strings.ReplaceAll(strings.Replace(namespacedCluster, "kind: Cluster", "kind: ClusterCredentials", 1), "    name: example\n    cloud: AWS\n    region: us-east-1\n    nodeType: i3.xlarge\n    minNodes: 3", "    clusterId: 1234"),
+			store:   []string{clusterProviderConfig},
+			want:    want{code: codes.NotFound, err: "is not a Terraformed resource"},
+		},
 		"NamespacedClusterCreateWithClusterProviderConfig": {
 			desired: namespacedCluster,
 			store:   []string{clusterProviderConfig},

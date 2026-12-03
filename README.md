@@ -66,6 +66,20 @@ All resources are in the `scylladbcloud.scylladbcloud.crossplane.io` group
 | `ClusterConnection` | `scylladbcloud_cluster_connection` |
 | `AllowListRule` | `scylladbcloud_allowlist_rule` |
 | `VpcPeering` | `scylladbcloud_vpc_peering` |
+| `ClusterCredentials` | Observe-only CQL connection information |
+
+### CQL credentials
+
+`ClusterCredentials` reads the current CQL credentials for an existing cluster on every reconcile.
+Set `spec.forProvider.clusterId` to the value in `Cluster.status.atProvider.clusterId`.
+Set `spec.forProvider.datacenter` when the cluster has multiple datacenters.
+
+`spec.writeConnectionSecretToRef` receives `username`, `password`, `seeds`, `datacenter`, and `clusterName`.
+`seeds` contains comma-separated DNS names without ports.
+The status contains the same information except the password.
+
+The resource never creates, updates, or deletes anything in ScyllaDB Cloud.
+See the [namespaced example](examples/namespaced/scylladbcloud/v1alpha1/clustercredentials.yaml) and [cluster-scoped example](examples/cluster/scylladbcloud/v1alpha1/clustercredentials.yaml).
 
 ### Simulating changes
 

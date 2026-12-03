@@ -6,7 +6,10 @@ package provider
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
@@ -46,4 +49,79 @@ func NewOfflineClient(rt http.RoundTripper) (any, error) {
 	c.Meta = &scylla.Cloudmeta{}
 	c.V2 = nil
 	return c, nil
+}
+
+// ClusterCQLCredentials contains connection details returned by ScyllaDB Cloud.
+// Password is excluded from serialization and must only be published to a secret.
+type ClusterCQLCredentials struct {
+	Username    string
+	Password    string `json:"-"`
+	Seeds       string
+	Datacenter  string
+	ClusterName string
+}
+
+// ReadClusterCQLCredentials reads current credentials and DNS seeds without changing the cluster.
+func ReadClusterCQLCredentials(ctx context.Context, meta any, clusterID int64, datacenter string) (ClusterCQLCredentials, error) {
+	c, ok := meta.(*scylla.Client)
+	if !ok || c == nil {
+		return ClusterCQLCredentials{}, fmt.Errorf("invalid ScyllaDB Cloud client")
+	}
+	conn, err := c.Connect(ctx, clusterID)
+	if err != nil {
+		return ClusterCQLCredentials{}, credentialReadError("cannot read cluster CQL connection information", err)
+	}
+	if len(conn.Datacenters) == 0 {
+		return ClusterCQLCredentials{}, fmt.Errorf("cluster has no datacenter connection information")
+	}
+	if datacenter == "" && len(conn.Datacenters) != 1 {
+		return ClusterCQLCredentials{}, fmt.Errorf("datacenter is required for a cluster with multiple datacenters")
+	}
+	selected := -1
+	for i := range conn.Datacenters {
+		if datacenter == "" || strings.EqualFold(datacenter, conn.Datacenters[i].Name) {
+			selected = i
+			break
+		}
+	}
+	if selected < 0 {
+		return ClusterCQLCredentials{}, fmt.Errorf("datacenter was not found in cluster connection information")
+	}
+	dc := conn.Datacenters[selected]
+	if len(dc.DNS) == 0 {
+		return ClusterCQLCredentials{}, fmt.Errorf("datacenter has no DNS seeds")
+	}
+	if conn.Credentials.Username == "" || conn.Credentials.Password == "" {
+		return ClusterCQLCredentials{}, fmt.Errorf("cluster returned incomplete CQL credentials")
+	}
+	clusters, _, err := c.ListClusters(ctx)
+	if err != nil {
+		return ClusterCQLCredentials{}, credentialReadError("cannot read cluster name", err)
+	}
+	for _, cluster := range clusters {
+		if cluster.ID == clusterID && cluster.ClusterName != "" {
+			return ClusterCQLCredentials{
+				Username:    conn.Credentials.Username,
+				Password:    conn.Credentials.Password,
+				Seeds:       strings.Join(dc.DNS, ","),
+				Datacenter:  dc.Name,
+				ClusterName: cluster.ClusterName,
+			}, nil
+		}
+	}
+	return ClusterCQLCredentials{}, fmt.Errorf("cluster name was not found")
+}
+
+func credentialReadError(message string, err error) error {
+	var apiError *scylla.APIError
+	if errors.As(err, &apiError) {
+		return fmt.Errorf("%s (HTTP %d)", message, apiError.StatusCode)
+	}
+	if errors.Is(err, context.Canceled) {
+		return fmt.Errorf("%s: %w", message, context.Canceled)
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return fmt.Errorf("%s: %w", message, context.DeadlineExceeded)
+	}
+	return errors.New(message)
 }

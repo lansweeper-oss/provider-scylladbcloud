@@ -13,6 +13,7 @@ import (
 	allowlistrule "github.com/lansweeper-oss/provider-scylladbcloud/internal/controller/namespaced/scylladbcloud/allowlistrule"
 	cluster "github.com/lansweeper-oss/provider-scylladbcloud/internal/controller/namespaced/scylladbcloud/cluster"
 	clusterconnection "github.com/lansweeper-oss/provider-scylladbcloud/internal/controller/namespaced/scylladbcloud/clusterconnection"
+	clustercredentials "github.com/lansweeper-oss/provider-scylladbcloud/internal/controller/namespaced/scylladbcloud/clustercredentials"
 	serverlesscluster "github.com/lansweeper-oss/provider-scylladbcloud/internal/controller/namespaced/scylladbcloud/serverlesscluster"
 	vpcpeering "github.com/lansweeper-oss/provider-scylladbcloud/internal/controller/namespaced/scylladbcloud/vpcpeering"
 )
@@ -25,6 +26,7 @@ func Setup(mgr ctrl.Manager, o controller.Options) error {
 		allowlistrule.Setup,
 		cluster.Setup,
 		clusterconnection.Setup,
+		clustercredentials.Setup,
 		serverlesscluster.Setup,
 		vpcpeering.Setup,
 	} {
@@ -43,6 +45,7 @@ func SetupGated(mgr ctrl.Manager, o controller.Options) error {
 		allowlistrule.SetupGated,
 		cluster.SetupGated,
 		clusterconnection.SetupGated,
+		clustercredentials.SetupGated,
 		serverlesscluster.SetupGated,
 		vpcpeering.SetupGated,
 	} {
@@ -60,6 +63,7 @@ func SetupWebhookWithManager(mgr ctrl.Manager) error {
 		allowlistrule.SetupWebhookWithManager,
 		cluster.SetupWebhookWithManager,
 		clusterconnection.SetupWebhookWithManager,
+		clustercredentials.SetupWebhookWithManager,
 		serverlesscluster.SetupWebhookWithManager,
 		vpcpeering.SetupWebhookWithManager,
 	} {
