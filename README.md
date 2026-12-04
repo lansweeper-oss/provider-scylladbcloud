@@ -72,7 +72,8 @@ All resources are in the `scylladbcloud.crossplane.io` group
 Set `spec.writeConnectionSecretToRef` on a `Cluster` to get its CQL credentials
 in a Kubernetes secret, the same data the `scylladbcloud_cql_auth` Terraform data source returns.
 Upjet has no data source support, so the provider adds the credentials to the cluster resource and
-fetches them from the API once the cluster exists.
+fetches them from the API on every read after the cluster exists, so a rotated password
+reaches the secret on the next reconcile.
 The secret has these keys:
 
 | Key | Value |

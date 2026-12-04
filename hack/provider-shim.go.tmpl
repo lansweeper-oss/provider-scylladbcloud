@@ -1,11 +1,9 @@
-//go:build providershim
-
 // Package provider exposes the upstream ScyllaDB Cloud Terraform provider's
 // internal packages to the Crossplane provider. It is copied into the upstream
 // module tree (third_party/terraform-provider-scylladbcloud/pkg/provider) by
 // `make provider-source`: only code inside that module may import internal/.
-// Its build constraint keeps it out of this module's build, and the copy drops it.
-// It isn't "ignore": gopls type-checks those files standalone and reports the internal/ imports.
+// The .tmpl extension keeps Go tooling, gopls included, from type-checking it here,
+// where those imports aren't allowed.
 package provider
 
 import (
@@ -60,16 +58,16 @@ func AddCQLCredentials(r *schema.Resource) {
 type resourceOp = func(context.Context, *schema.ResourceData, any) diag.Diagnostics
 
 // withCQLCredentials runs op, then fetches the CQL credentials of the cluster op left in d.
+// They're fetched on every read, so a rotated password reaches the connection secret
+// on the next reconcile, at the cost of one API call per read.
 // A failed fetch is only a warning, like a failed CA certificate fetch upstream:
-// it must never break a read or leak a cluster that was just created. The next read retries.
-//
-// shortcut: credentials are fetched only while unset, which saves an API call per reconcile
-// but misses a password changed outside Terraform; fetch on every read if that's ever needed.
+// it must never break a read or leak a cluster that was just created. The values from
+// the last successful fetch stay in place, and the next read retries.
 func withCQLCredentials(op resourceOp) resourceOp {
 	return func(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 		diags := op(ctx, d, meta)
 		clusterID := int64(d.Get("cluster_id").(int))
-		if diags.HasError() || d.Id() == "" || clusterID == 0 || d.Get("cql_password").(string) != "" {
+		if diags.HasError() || d.Id() == "" || clusterID == 0 {
 			return diags
 		}
 		conn, err := meta.(*scylla.Client).Connect(ctx, clusterID)

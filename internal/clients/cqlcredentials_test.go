@@ -33,11 +33,16 @@ func TestAddCQLCredentials(t *testing.T) {
 			status: http.StatusOK, body: `{"data":{"credentials":{"username":"scylla","password":"secret"}}}`,
 			wantCalls: []string{connectURI}, wantUsername: "scylla", wantPassword: "secret",
 		},
-		"keeps credentials already fetched": {prevPassword: "old", wantPassword: "old"},
-		"skips a failed read":               {readErr: true, wantDiags: 1},
-		"downgrades an API failure to a warning": {
-			status: http.StatusInternalServerError, body: `{"error":"000000"}`,
-			wantCalls: []string{connectURI}, wantDiags: 1,
+		"refreshes a rotated password": {
+			prevPassword: "old",
+			status:       http.StatusOK, body: `{"data":{"credentials":{"username":"scylla","password":"rotated"}}}`,
+			wantCalls: []string{connectURI}, wantUsername: "scylla", wantPassword: "rotated",
+		},
+		"skips a failed read": {readErr: true, wantDiags: 1},
+		"downgrades an API failure to a warning and keeps the last credentials": {
+			prevPassword: "old",
+			status:       http.StatusInternalServerError, body: `{"error":"000000"}`,
+			wantCalls: []string{connectURI}, wantPassword: "old", wantDiags: 1,
 		},
 	}
 	for name, tt := range tests {
