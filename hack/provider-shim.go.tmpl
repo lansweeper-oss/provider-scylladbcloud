@@ -117,7 +117,7 @@ type resourceOp = func(context.Context, *schema.ResourceData, any) diag.Diagnost
 // withCQLCredentials runs op, then fetches the CQL credentials of the cluster op left in d.
 // They're fetched only while unset, which saves an API call on every reconcile.
 // Fetching more often wouldn't catch a rotation anyway: the API can't change the password,
-// and a password changed with ALTER ROLE most likely never reaches the connect endpoint.
+// and the connect endpoint keeps returning the original password after an ALTER ROLE.
 // A failed fetch is only a warning, like a failed CA certificate fetch upstream:
 // it must never break a read or leak a cluster that was just created. The next read retries.
 func withCQLCredentials(op resourceOp) resourceOp {

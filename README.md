@@ -123,9 +123,8 @@ so it doesn't cost an API call on every reconcile.
 Fetching it more often wouldn't help.
 The ScyllaDB Cloud API has no call to change or reset that password,
 so the only way to rotate it is `ALTER ROLE scylla WITH PASSWORD '...'` over CQL.
-ScyllaDB stores just a salted hash of the new password,
-so the API's connect endpoint (where the credentials come from) most likely keeps returning the original one.
-We haven't checked this against a real cluster.
+The API's connect endpoint, where the credentials come from, doesn't see that change:
+it keeps returning the original password, which no longer works.
 
 If you rotate the password with `ALTER ROLE`, the secret goes stale and you have to manage the new password yourself,
 for example in a secret of your own.

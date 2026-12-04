@@ -23,8 +23,6 @@ on:
           - cluster/aws-connection
           - cluster/aws-vpc-peering
           - cluster/serverlesscluster
-          # SPIKE, remove with e2e/tests/cluster/cql-rotation-spike.
-          - cluster/cql-rotation-spike
       ref:
         description: Branch, tag or commit SHA to test
         type: string
