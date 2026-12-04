@@ -21,7 +21,17 @@ type ClusterConnectionInitParameters struct {
 
 	// (Number) Cluster ID
 	// Cluster ID
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/cluster/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractResourceID()
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
+
+	// Reference to a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDRef *v2.Reference `json:"clusterIdRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDSelector *v2.Selector `json:"clusterIdSelector,omitempty" tf:"-"`
 
 	// (Map of String) Connection Data
 	// Connection Data
@@ -30,7 +40,17 @@ type ClusterConnectionInitParameters struct {
 
 	// (String) Cluster datacenter name
 	// Cluster datacenter name
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/cluster/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractParamPath("datacenter",true)
 	Datacenter *string `json:"datacenter,omitempty" tf:"datacenter,omitempty"`
+
+	// Reference to a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterRef *v2.Reference `json:"datacenterRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterSelector *v2.Selector `json:"datacenterSelector,omitempty" tf:"-"`
 
 	// (String) Cluster Connection Name
 	// Cluster Connection Name
@@ -93,8 +113,18 @@ type ClusterConnectionParameters struct {
 
 	// (Number) Cluster ID
 	// Cluster ID
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/cluster/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractResourceID()
 	// +kubebuilder:validation:Optional
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
+
+	// Reference to a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDRef *v2.Reference `json:"clusterIdRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDSelector *v2.Selector `json:"clusterIdSelector,omitempty" tf:"-"`
 
 	// (Map of String) Connection Data
 	// Connection Data
@@ -104,8 +134,18 @@ type ClusterConnectionParameters struct {
 
 	// (String) Cluster datacenter name
 	// Cluster datacenter name
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/cluster/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractParamPath("datacenter",true)
 	// +kubebuilder:validation:Optional
 	Datacenter *string `json:"datacenter,omitempty" tf:"datacenter,omitempty"`
+
+	// Reference to a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterRef *v2.Reference `json:"datacenterRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterSelector *v2.Selector `json:"datacenterSelector,omitempty" tf:"-"`
 
 	// (String) Cluster Connection Name
 	// Cluster Connection Name
@@ -160,9 +200,7 @@ type ClusterConnection struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.cidrlist) || (has(self.initProvider) && has(self.initProvider.cidrlist))",message="spec.forProvider.cidrlist is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.clusterId) || (has(self.initProvider) && has(self.initProvider.clusterId))",message="spec.forProvider.clusterId is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.data) || (has(self.initProvider) && has(self.initProvider.data))",message="spec.forProvider.data is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.datacenter) || (has(self.initProvider) && has(self.initProvider.datacenter))",message="spec.forProvider.datacenter is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.type) || (has(self.initProvider) && has(self.initProvider.type))",message="spec.forProvider.type is a required parameter"
 	Spec   ClusterConnectionSpec   `json:"spec"`
 	Status ClusterConnectionStatus `json:"status,omitempty"`

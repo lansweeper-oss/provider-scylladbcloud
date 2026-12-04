@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: clusterconnections.scylladbcloud.scylladbcloud.m.crossplane.io
+  name: serverlessclusters.scylladbcloud.m.crossplane.io
 spec:
-  group: scylladbcloud.scylladbcloud.m.crossplane.io
+  group: scylladbcloud.m.crossplane.io
   names:
     categories:
     - crossplane
     - managed
     - scylladbcloud
-    kind: ClusterConnection
-    listKind: ClusterConnectionList
-    plural: clusterconnections
-    singular: clusterconnection
+    kind: ServerlessCluster
+    listKind: ServerlessClusterList
+    plural: serverlessclusters
+    singular: serverlesscluster
   scope: Namespaced
   versions:
   - additionalPrinterColumns:
@@ -34,7 +34,11 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: ClusterConnection is the Schema for the ClusterConnections API.
+        description: ServerlessCluster is the Schema for the ServerlessClusters API.
+          Deprecated. This resource will be removed in v2.0.0. Before you upgrade,
+          create a scylladbcloud_cluster, move your data to it, and remove this resource.
+          A scylladbcloud_cluster cannot take over a serverless cluster. Removing
+          this resource deletes the serverless cluster.
         properties:
           apiVersion:
             description: |-
@@ -54,44 +58,37 @@ spec:
           metadata:
             type: object
           spec:
-            description: ClusterConnectionSpec defines the desired state of ClusterConnection
+            description: ServerlessClusterSpec defines the desired state of ServerlessCluster
             properties:
               forProvider:
                 properties:
-                  cidrlist:
-                    description: |-
-                      List of CIDRs to route to the cluster connection
-                    items:
-                      type: string
-                    type: array
                   clusterId:
                     description: |-
-                      Cluster ID
+                      Serverless cluster id
                     format: int64
                     type: integer
-                  data:
-                    additionalProperties:
-                      type: string
+                  enableDns:
                     description: |-
-                      Connection Data
-                    type: object
-                    x-kubernetes-map-type: granular
-                  datacenter:
+                      Whether to enable CNAME for seed nodes
+                    type: boolean
+                  freeTier:
                     description: |-
-                      Cluster datacenter name
-                    type: string
+                      Whether a cluster is in a free tier
+                    type: boolean
+                  hours:
+                    description: |-
+                      Hours for cluster to last
+                    format: int64
+                    type: integer
                   name:
                     description: |-
-                      Cluster Connection Name
+                      Serverless cluster name
                     type: string
-                  status:
+                  units:
                     description: |-
-                      The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
-                    type: string
-                  type:
-                    description: |-
-                      Connection Type
-                    type: string
+                      Processing units
+                    format: int64
+                    type: integer
                 type: object
               initProvider:
                 description: |-
@@ -106,40 +103,33 @@ spec:
                   for example because of an external controller is managing them, like an
                   autoscaler.
                 properties:
-                  cidrlist:
-                    description: |-
-                      List of CIDRs to route to the cluster connection
-                    items:
-                      type: string
-                    type: array
                   clusterId:
                     description: |-
-                      Cluster ID
+                      Serverless cluster id
                     format: int64
                     type: integer
-                  data:
-                    additionalProperties:
-                      type: string
+                  enableDns:
                     description: |-
-                      Connection Data
-                    type: object
-                    x-kubernetes-map-type: granular
-                  datacenter:
+                      Whether to enable CNAME for seed nodes
+                    type: boolean
+                  freeTier:
                     description: |-
-                      Cluster datacenter name
-                    type: string
+                      Whether a cluster is in a free tier
+                    type: boolean
+                  hours:
+                    description: |-
+                      Hours for cluster to last
+                    format: int64
+                    type: integer
                   name:
                     description: |-
-                      Cluster Connection Name
+                      Serverless cluster name
                     type: string
-                  status:
+                  units:
                     description: |-
-                      The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
-                    type: string
-                  type:
-                    description: |-
-                      Connection Type
-                    type: string
+                      Processing units
+                    format: int64
+                    type: integer
                 type: object
               managementPolicies:
                 default:
@@ -200,72 +190,45 @@ spec:
             - forProvider
             type: object
             x-kubernetes-validations:
-            - message: spec.forProvider.cidrlist is a required parameter
+            - message: spec.forProvider.name is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.cidrlist)
-                || (has(self.initProvider) && has(self.initProvider.cidrlist))'
-            - message: spec.forProvider.clusterId is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.clusterId)
-                || (has(self.initProvider) && has(self.initProvider.clusterId))'
-            - message: spec.forProvider.data is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.data)
-                || (has(self.initProvider) && has(self.initProvider.data))'
-            - message: spec.forProvider.datacenter is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.datacenter)
-                || (has(self.initProvider) && has(self.initProvider.datacenter))'
-            - message: spec.forProvider.type is a required parameter
-              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.type)
-                || (has(self.initProvider) && has(self.initProvider.type))'
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)
+                || (has(self.initProvider) && has(self.initProvider.name))'
           status:
-            description: ClusterConnectionStatus defines the observed state of ClusterConnection.
+            description: ServerlessClusterStatus defines the observed state of ServerlessCluster.
             properties:
               atProvider:
                 properties:
-                  cidrlist:
-                    description: |-
-                      List of CIDRs to route to the cluster connection
-                    items:
-                      type: string
-                    type: array
                   clusterId:
                     description: |-
-                      Cluster ID
+                      Serverless cluster id
                     format: int64
                     type: integer
-                  data:
-                    additionalProperties:
-                      type: string
+                  enableDns:
                     description: |-
-                      Connection Data
-                    type: object
-                    x-kubernetes-map-type: granular
-                  datacenter:
+                      Whether to enable CNAME for seed nodes
+                    type: boolean
+                  freeTier:
                     description: |-
-                      Cluster datacenter name
-                    type: string
-                  externalId:
+                      Whether a cluster is in a free tier
+                    type: boolean
+                  hours:
                     description: |-
-                      ID of the cloud resource that represents connection
-                    type: string
+                      Hours for cluster to last
+                    format: int64
+                    type: integer
                   id:
-                    description: Cluster connection ID
+                    description: The ID of this resource.
                     type: string
                   name:
                     description: |-
-                      Cluster Connection Name
+                      Serverless cluster name
                     type: string
-                  status:
+                  units:
                     description: |-
-                      The connection status: `ACTIVE` or `INACTIVE`. A connection with `INACTIVE` is created as active and then turned off. `AWS_PRIVATE_LINK` and `GCP_PRIVATE_SERVICE_CONNECT` connections are always `ACTIVE`.
-                    type: string
-                  type:
-                    description: |-
-                      Connection Type
-                    type: string
+                      Processing units
+                    format: int64
+                    type: integer
                 type: object
               conditions:
                 description: Conditions of the resource.

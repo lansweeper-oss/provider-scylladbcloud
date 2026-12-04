@@ -55,8 +55,8 @@ spec:
 
 ### Managed resources
 
-All resources are in the `scylladbcloud.scylladbcloud.crossplane.io` group
-(cluster-scoped) and `scylladbcloud.scylladbcloud.m.crossplane.io`
+All resources are in the `scylladbcloud.crossplane.io` group
+(cluster-scoped) and `scylladbcloud.m.crossplane.io`
 (namespaced):
 
 | Kind | Terraform resource |
@@ -66,6 +66,68 @@ All resources are in the `scylladbcloud.scylladbcloud.crossplane.io` group
 | `ClusterConnection` | `scylladbcloud_cluster_connection` |
 | `AllowListRule` | `scylladbcloud_allowlist_rule` |
 | `VpcPeering` | `scylladbcloud_vpc_peering` |
+
+### Importing a cluster
+
+To manage or observe a cluster that already exists, set the `crossplane.io/external-name` annotation
+of a `Cluster` or a `ServerlessCluster` to either the numeric cluster ID or the cluster name:
+
+```yaml
+apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
+kind: Cluster
+metadata:
+  name: prod
+  annotations:
+    crossplane.io/external-name: prod-cluster   # or its ID, e.g. "12345"
+spec:
+  managementPolicies: ["Observe"]
+  forProvider:
+    name: prod-cluster
+    region: us-east-1
+```
+
+The provider looks the name up among the account's clusters, skipping deleted ones,
+and replaces it with the cluster ID on the first reconcile.
+A name that several clusters share is an error, dedicated and serverless clusters alike,
+so use the ID for those.
+Use the ID as well for a cluster whose name is a number, since a number is always read as an ID.
+
+### Cluster connection secret
+
+Set `spec.writeConnectionSecretToRef` on a `Cluster` to get its CQL credentials
+in a Kubernetes secret, the same data the `scylladbcloud_cql_auth` Terraform data source returns.
+Upjet has no data source support, so the provider adds the credentials to the cluster resource and
+fetches them from the API once the cluster exists.
+The secret has these keys:
+
+| Key | Value |
+|-----|-------|
+| `username` | Username of the cluster's default CQL user |
+| `password` | Password of that user |
+| `seeds` | Comma-separated node DNS names |
+| `ca.crt` | CA certificate for TLS connections, if in-transit encryption is enabled |
+| `datacenter` | Datacenter name, e.g. `AWS_US_EAST_1` |
+| `clusterName` | Cluster name |
+| `connectionString` | `cassandra://user:password@host:9042,...`, with the user and password percent-encoded |
+
+The username is also exposed in `status.atProvider.cqlUsername`.
+With VPC peering enabled (`enableVpcPeering`, the default), the node DNS names resolve to private IPs,
+so `seeds` and `connectionString` only work from a peered network.
+
+#### Password rotation
+
+The secret holds the password ScyllaDB Cloud generated for the default `scylla` user
+when the cluster was created. The provider fetches it once and never again,
+so it doesn't cost an API call on every reconcile.
+
+Fetching it more often wouldn't help.
+The ScyllaDB Cloud API has no call to change or reset that password,
+so the only way to rotate it is `ALTER ROLE scylla WITH PASSWORD '...'` over CQL.
+The API's connect endpoint, where the credentials come from, doesn't see that change:
+it keeps returning the original password, which no longer works.
+
+If you rotate the password with `ALTER ROLE`, the secret goes stale and you have to manage the new password yourself,
+for example in a secret of your own.
 
 ### Simulating changes
 

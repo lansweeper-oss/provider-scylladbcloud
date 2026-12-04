@@ -11,7 +11,6 @@ import (
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	"github.com/crossplane/upjet/v2/pkg/diffserver"
 	"github.com/scylladb/terraform-provider-scylladbcloud/pkg/provider"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -125,21 +124,21 @@ func TestOfflineTerraformSetupBuilder(t *testing.T) {
 	// The ProviderConfig references a Secret that exists nowhere: the offline
 	// setup must never read credentials.
 	pc := &clusterv1beta1.ProviderConfig{
-		ObjectMeta: metav1.ObjectMeta{Name: "default"},
+		Name: "default",
 		Spec: clusterv1beta1.ProviderConfigSpec{
 			Credentials: clusterv1beta1.ProviderCredentials{
 				Source: xpv2.CredentialsSourceSecret,
 				CommonCredentialSelectors: xpv2.CommonCredentialSelectors{
 					SecretRef: &xpv2.SecretKeySelector{
-						SecretReference: xpv2.SecretReference{Name: "missing", Namespace: "crossplane-system"},
-						Key:             "credentials",
+						Name: "missing", Namespace: "crossplane-system",
+						Key: "credentials",
 					},
 				},
 			},
 		},
 	}
 	mg := func(pcName string) *clusterscyllav1alpha1.Cluster {
-		m := &clusterscyllav1alpha1.Cluster{ObjectMeta: metav1.ObjectMeta{Name: "my-cluster", UID: "8d6f1c2a-0b3e-4f5a-9c7d-2e1f0a9b8c7d"}}
+		m := &clusterscyllav1alpha1.Cluster{Name: "my-cluster", UID: "8d6f1c2a-0b3e-4f5a-9c7d-2e1f0a9b8c7d"}
 		m.Spec.ProviderConfigReference = &xpv2.Reference{Name: pcName}
 		return m
 	}

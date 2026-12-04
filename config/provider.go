@@ -24,7 +24,7 @@ var providerMetadata string
 // leaves its resource schemas untouched.
 func GetProvider(tfProvider *schema.Provider) *ujconfig.Provider {
 	pc := ujconfig.NewProvider([]byte(providerSchema), resourcePrefix, modulePath, []byte(providerMetadata),
-		ujconfig.WithRootGroup("scylladbcloud.crossplane.io"),
+		ujconfig.WithRootGroup("crossplane.io"),
 		ujconfig.WithIncludeList(nil),
 		ujconfig.WithTerraformPluginSDKIncludeList(ExternalNameConfigured()),
 		ujconfig.WithTerraformProvider(tfProvider),
@@ -43,7 +43,7 @@ func GetProvider(tfProvider *schema.Provider) *ujconfig.Provider {
 // given upstream provider instance.
 func GetProviderNamespaced(tfProvider *schema.Provider) *ujconfig.Provider {
 	pc := ujconfig.NewProvider([]byte(providerSchema), resourcePrefix, modulePath, []byte(providerMetadata),
-		ujconfig.WithRootGroup("scylladbcloud.m.crossplane.io"),
+		ujconfig.WithRootGroup("m.crossplane.io"),
 		ujconfig.WithIncludeList(nil),
 		ujconfig.WithTerraformPluginSDKIncludeList(ExternalNameConfigured()),
 		ujconfig.WithTerraformProvider(tfProvider),

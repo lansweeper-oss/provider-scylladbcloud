@@ -26,6 +26,10 @@
 // Generate crossplane-runtime methodsets (resource.Claim, etc)
 //go:generate go run -tags generate github.com/crossplane/crossplane-tools/cmd/angryjet generate-methodsets --header-file=../hack/boilerplate.go.txt ./...
 
+// angryjet converts every non-float reference value with the string helpers,
+// which don't compile for the *int64 cluster_id; switch those to the int64 ones.
+//go:generate bash -c "find . -name zz_generated.resolvers.go -exec sed -i -e 's/reference\\.FromPtrValue(\\([^)]*\\.ClusterID\\))/reference.FromIntPtrValue(\\1)/' -e 's/\\(\\.ClusterID = reference\\.\\)ToPtrValue(/\\1ToIntPtrValue(/' {} +"
+
 package apis
 
 import (

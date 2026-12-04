@@ -28,7 +28,7 @@ spec:
       key: credentials
 `
 	namespacedCluster = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
 kind: Cluster
 metadata:
   name: example
@@ -45,7 +45,7 @@ spec:
     name: default
 `
 	namespacedClusterActual = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
 kind: Cluster
 metadata:
   name: example
@@ -86,7 +86,7 @@ status:
         provider: AWS
 `
 	namespacedClusterScaledOut = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
 kind: Cluster
 metadata:
   name: example
@@ -103,7 +103,7 @@ spec:
     name: default
 `
 	namespacedClusterMoved = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
 kind: Cluster
 metadata:
   name: example
@@ -120,7 +120,7 @@ spec:
     name: default
 `
 	clusterAllowListRuleActual = `
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.crossplane.io/v1alpha1
 kind: AllowListRule
 metadata:
   name: example
@@ -140,7 +140,7 @@ status:
     cidrBlock: 203.0.113.10/32
 `
 	clusterAllowListRuleOtherCluster = `
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.crossplane.io/v1alpha1
 kind: AllowListRule
 metadata:
   name: example
@@ -152,7 +152,7 @@ spec:
     name: default
 `
 	clusterAllowListRuleOtherCIDR = `
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.crossplane.io/v1alpha1
 kind: AllowListRule
 metadata:
   name: example
@@ -164,7 +164,7 @@ spec:
     name: default
 `
 	missingProviderConfigCluster = `
-apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
 kind: Cluster
 metadata:
   name: example

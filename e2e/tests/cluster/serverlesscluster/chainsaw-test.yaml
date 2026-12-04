@@ -7,7 +7,7 @@ metadata:
 # OPT-IN: serverless is a work in progress in ScyllaDB Cloud.
 # Creates a free-tier serverless cluster and tests, for cluster-scoped resources:
 # create, Ready, provider-assigned ID, import through an observe-only
-# ServerlessCluster bound by external name, and deletion (chainsaw cleanup).
+# ServerlessCluster bound by cluster name, and deletion (chainsaw cleanup).
 spec:
   # Avoid running several free-tier clusters in the same account at once.
   concurrent: false
@@ -20,7 +20,7 @@ spec:
       try:
         - apply:
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless
@@ -36,7 +36,7 @@ spec:
             # Upstream waits up to 40m for cluster creation.
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless
@@ -53,10 +53,11 @@ spec:
             timeout: 30s
 
             content: |
-              EXTERNAL_NAME=$(${KUBECTL} get serverlessclusters.scylladbcloud.scylladbcloud.crossplane.io/e2e-cs-serverless -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
+              # Import by name: the provider resolves it to the cluster ID.
+              EXTERNAL_NAME=e2e-cs-serverless
               echo "Importing ServerlessCluster with external-name: ${EXTERNAL_NAME}"
               cat <<EOF | ${KUBECTL} apply -f -
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless-import
@@ -74,7 +75,7 @@ spec:
         - assert:
             timeout: 10m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless-import
@@ -83,10 +84,22 @@ spec:
                   - status: "True"
                 atProvider:
                   name: e2e-cs-serverless
+        - script:
+            timeout: 2m
+            content: |
+              set -eu
+              ID=$(${KUBECTL} get serverlessclusters.scylladbcloud.crossplane.io/e2e-cs-serverless -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
+              for i in $(seq 1 24); do
+                GOT=$(${KUBECTL} get serverlessclusters.scylladbcloud.crossplane.io/e2e-cs-serverless-import -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
+                [ "${GOT}" = "${ID}" ] && echo "external-name resolved to the cluster ID ${ID}" && exit 0
+                sleep 5
+              done
+              echo "external-name: want the cluster ID ${ID}, got ${GOT}" >&2
+              exit 1
       finally:
         # Observe-only: deleting it leaves the ScyllaDB Cloud resource alone.
         - delete:
             ref:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               name: e2e-cs-serverless-import
