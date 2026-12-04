@@ -141,17 +141,24 @@ spec:
 
 A cluster-scoped `Cluster` (`scylladbcloud.crossplane.io`) also needs `namespace` in `passwordSecretRef`.
 
-When that password differs from the one in the connection secret, the provider logs in with the current
-password, changes it, and then updates `password` and `connectionString` in the connection secret.
-On a new cluster this happens on the first update after the create, since the API can't take a password
-at creation. While a desired password is set, the connection secret never holds the generated one:
-on a new cluster, `password` and `connectionString` only show up once your password is in place.
-To rotate again, change the value in your secret.
+When the password in your secret differs from the current one, the provider logs in with the current
+password, changes it, and updates `password` and `connectionString` in the connection secret.
+
+The API takes no password at creation, so a new cluster starts with the generated one,
+and the provider changes it on the first update after the create.
+Until then the connection secret has no `password` or `connectionString`:
+it never holds the generated password while `passwordSecretRef` is set.
+
+To rotate, change the value in your secret.
 Crossplane doesn't watch referenced secrets, so the provider picks the change up on its next poll
-(`--poll`, 10 minutes by default). To apply it right away, change any annotation of the `Cluster`, e.g.
-`kubectl annotate --overwrite -n <namespace> clusters.scylladbcloud.m.crossplane.io/prod rotated-at="$(date +%s)"`.
-Keep `passwordSecretRef` set once you've used it. Removing it leaves the password as it is, but after a provider
-restart the connection secret goes back to the generated password, which no longer works.
+(`--poll`, 10 minutes by default). To apply it right away, change any annotation of the `Cluster`:
+
+```console
+kubectl annotate --overwrite -n <namespace> clusters.scylladbcloud.m.crossplane.io/prod rotated-at="$(date +%s)"
+```
+
+Keep `passwordSecretRef` set once you've used it. Removing it leaves the password as it is,
+but after a provider restart the connection secret goes back to the generated password, which no longer works.
 
 Things to know:
 
