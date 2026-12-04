@@ -111,6 +111,8 @@ The secret has these keys:
 | `connectionString` | `cassandra://user:password@host:9042,...`, with the user and password percent-encoded |
 
 The username is also exposed in `status.atProvider.cqlUsername`.
+With VPC peering enabled (`enableVpcPeering`, the default), the node DNS names resolve to private IPs,
+so `seeds` and `connectionString` only work from a peered network.
 
 #### Password rotation
 

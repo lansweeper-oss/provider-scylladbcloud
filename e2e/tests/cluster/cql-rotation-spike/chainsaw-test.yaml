@@ -50,6 +50,9 @@ spec:
                   nodeType: t3.micro
                   minNodes: 3
                   cidrBlock: 172.31.0.0/16
+                  # Public broadcast, so the runner reaches CQL over the internet.
+                  # The default (VPC peering) gives the nodes private IPs only.
+                  enableVpcPeering: false
                   # Seeds are the node DNS names.
                   enableDns: true
                   backupRetentionDays: 0
