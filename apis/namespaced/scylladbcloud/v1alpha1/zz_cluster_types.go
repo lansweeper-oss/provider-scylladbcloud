@@ -68,6 +68,9 @@ type ClusterInitParameters struct {
 	// The instance type for cluster nodes (e.g. i8g.large). Required for Standard clusters. Must not be set when the scaling block is present, in which case it reads back as empty: the control plane picks the instance from the scaling policy and changes it as the cluster scales.
 	NodeType *string `json:"nodeType,omitempty" tf:"node_type,omitempty"`
 
+	// The password to set for the cluster's default CQL user, instead of the generated one. The provider sets it with ALTER ROLE over CQL, so it needs network access to the cluster's CQL port.
+	PasswordSecretRef *v2.LocalSecretKeySelector `json:"passwordSecretRef,omitempty" tf:"-"`
+
 	// east-1).
 	// The cloud region to deploy the cluster in (e.g. us-east-1).
 	Region *string `json:"region,omitempty" tf:"region,omitempty"`
@@ -124,7 +127,6 @@ type ClusterObservation struct {
 	// The computed cluster ID.
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
 
-	// The username of the cluster's default CQL user.
 	// The username of the cluster's default CQL user.
 	CqlUsername *string `json:"cqlUsername,omitempty" tf:"cql_username,omitempty"`
 
@@ -271,6 +273,10 @@ type ClusterParameters struct {
 	// The instance type for cluster nodes (e.g. i8g.large). Required for Standard clusters. Must not be set when the scaling block is present, in which case it reads back as empty: the control plane picks the instance from the scaling policy and changes it as the cluster scales.
 	// +kubebuilder:validation:Optional
 	NodeType *string `json:"nodeType,omitempty" tf:"node_type,omitempty"`
+
+	// The password to set for the cluster's default CQL user, instead of the generated one. The provider sets it with ALTER ROLE over CQL, so it needs network access to the cluster's CQL port.
+	// +kubebuilder:validation:Optional
+	PasswordSecretRef *v2.LocalSecretKeySelector `json:"passwordSecretRef,omitempty" tf:"-"`
 
 	// east-1).
 	// The cloud region to deploy the cluster in (e.g. us-east-1).

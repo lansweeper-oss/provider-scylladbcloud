@@ -53,7 +53,7 @@ func TestAddCQLCredentials(t *testing.T) {
 					return nil
 				},
 			}
-			provider.AddCQLCredentials(r)
+			provider.AddCQLCredentials(r, nil)
 			var calls []string
 			meta, err := provider.NewOfflineClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
 				calls = append(calls, req.URL.RequestURI())
@@ -81,12 +81,15 @@ func TestAddCQLCredentials(t *testing.T) {
 }
 
 // The provider every caller builds must carry the credentials, and only the
-// password may be hidden from the managed resource's status.
+// passwords may be hidden from the managed resource's status.
 func TestNewAddsCQLCredentialsToCluster(t *testing.T) {
 	s := provider.New(context.Background()).ResourcesMap["scylladbcloud_cluster"].Schema
 	for attr, sensitive := range map[string]bool{"cql_username": false, "cql_password": true} {
 		if sch := s[attr]; sch == nil || !sch.Computed || sch.Optional || sch.Sensitive != sensitive {
 			t.Errorf("%s: want computed-only, sensitive %t; got %+v", attr, sensitive, sch)
 		}
+	}
+	if sch := s["password"]; sch == nil || !sch.Optional || sch.Computed || !sch.Sensitive {
+		t.Errorf("password: want an optional, sensitive input; got %+v", sch)
 	}
 }
