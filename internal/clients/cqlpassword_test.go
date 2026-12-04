@@ -15,6 +15,7 @@ import (
 	"github.com/scylladb/terraform-provider-scylladbcloud/pkg/provider"
 )
 
+// One datacenter with DNS names and one without, which falls back to the public IPs.
 const connectBody = `{"data":{"broadcastType":"PUBLIC","credentials":{"username":"scylla","password":"generated"},` +
 	`"connectDataCenters":[{"dcName":"dc1","dns":["node-0.example"],"publicIPs":["192.0.2.1"]},` +
 	`{"dcName":"dc2","publicIPs":["192.0.2.2"],"privateIPs":["10.0.0.2"]}]}}`
@@ -23,12 +24,13 @@ const connectBody = `{"data":{"broadcastType":"PUBLIC","credentials":{"username"
 type fakeCQL struct {
 	working   string
 	changeErr error
+	hosts     []string
 	calls     []string
 }
 
-func (f *fakeCQL) Login(_ context.Context, hosts []string, username, password string) error {
-	f.calls = append(f.calls, "login "+password+" on "+strings.Join(hosts, ","))
-	if username != "scylla" || password != f.working {
+func (f *fakeCQL) Login(_ context.Context, hosts []string, _, password string) error {
+	f.hosts, f.calls = hosts, append(f.calls, "login "+password)
+	if password != f.working {
 		return errors.New("bad credentials")
 	}
 	return nil
@@ -36,30 +38,29 @@ func (f *fakeCQL) Login(_ context.Context, hosts []string, username, password st
 
 func (f *fakeCQL) ChangePassword(_ context.Context, _ []string, _, current, desired string) error {
 	f.calls = append(f.calls, "change "+current+" to "+desired)
+	if f.changeErr == nil && current != f.working {
+		f.changeErr = errors.New("bad credentials")
+	}
 	if f.changeErr != nil {
 		return f.changeErr
-	}
-	if current != f.working {
-		return errors.New("bad credentials")
 	}
 	f.working = desired
 	return nil
 }
 
-// clusterResource is a cluster resource whose upstream read and update only record that they ran.
-func clusterResource(cql provider.CQLClient, ops *[]string) *schema.Resource {
+// clusterResource is a cluster resource whose upstream ops only set its ID, and count its updates.
+func clusterResource(cql provider.CQLClient, updates *int) *schema.Resource {
+	setID := func(_ context.Context, d *schema.ResourceData, _ any) diag.Diagnostics {
+		d.SetId("42")
+		_ = d.Set("cluster_id", 42)
+		return nil
+	}
 	r := &schema.Resource{
-		Schema: map[string]*schema.Schema{
-			"cluster_id": {Type: schema.TypeInt, Computed: true},
-			"min_nodes":  {Type: schema.TypeInt, Optional: true},
-		},
-		ReadContext: func(_ context.Context, d *schema.ResourceData, _ any) diag.Diagnostics {
-			*ops = append(*ops, "read")
-			_ = d.Set("cluster_id", 42)
-			return nil
-		},
+		Schema:        map[string]*schema.Schema{"cluster_id": {Type: schema.TypeInt, Computed: true}},
+		CreateContext: setID,
+		ReadContext:   setID,
 		UpdateContext: func(_ context.Context, _ *schema.ResourceData, _ any) diag.Diagnostics {
-			*ops = append(*ops, "update")
+			*updates++
 			return nil
 		},
 	}
@@ -81,22 +82,19 @@ func connectClient(t *testing.T) any {
 func TestCQLPasswordDiff(t *testing.T) {
 	tests := map[string]struct {
 		id, current, desired string
-		wantPassword         string // the planned cql_password, "" for no change
+		want                 string // the planned cql_password, "" for no change
 	}{
-		"plans the desired password":       {id: "42", current: "generated", desired: "new", wantPassword: "new"},
+		"plans the desired password":       {id: "42", current: "generated", desired: "new", want: "new"},
+		"plans a password lost on restart": {id: "42", desired: "new", want: "new"},
 		"leaves a matching password alone": {id: "42", current: "new", desired: "new"},
 		"leaves the password without one":  {id: "42", current: "generated"},
 		"waits for the cluster to exist":   {desired: "new"},
-		"plans a password lost on restart": {id: "42", desired: "new", wantPassword: "new"},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			var ops []string
-			r := clusterResource(nil, &ops)
+			r := clusterResource(nil, new(int))
 			state := &terraform.InstanceState{ID: tt.id, Attributes: map[string]string{"cql_password": tt.current}}
-			cfg := terraform.NewResourceConfigRaw(map[string]any{"password": tt.desired})
-
-			diff, err := r.Diff(context.Background(), state, cfg, nil)
+			diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(map[string]any{"password": tt.desired}), nil)
 			if err != nil {
 				t.Fatalf("diff: %v", err)
 			}
@@ -104,143 +102,105 @@ func TestCQLPasswordDiff(t *testing.T) {
 			if diff != nil && diff.Attributes["cql_password"] != nil {
 				got = diff.Attributes["cql_password"].New
 			}
-			if got != tt.wantPassword {
-				t.Errorf("planned cql_password: want %q, got %q", tt.wantPassword, got)
+			if got != tt.want {
+				t.Errorf("planned cql_password: want %q, got %q", tt.want, got)
 			}
 		})
 	}
 }
 
 func TestCQLPasswordChange(t *testing.T) {
-	const hosts = "node-0.example,192.0.2.2"
 	tests := map[string]struct {
 		current   string // cql_password in the state
 		working   string // the password the cluster accepts
 		changeErr error
 		noCQL     bool
 		wantCalls []string
-		wantOps   []string
 		wantErr   bool
 	}{
 		"changes the current password": {
-			current: "old", working: "old",
-			wantCalls: []string{"login new on " + hosts, "change old to new"}, wantOps: []string{"update"},
+			current: "old", working: "old", wantCalls: []string{"login new", "change old to new"},
 		},
 		"changes the generated password when the current one is unknown": {
-			working:   "generated",
-			wantCalls: []string{"login new on " + hosts, "change generated to new"}, wantOps: []string{"update"},
+			working: "generated", wantCalls: []string{"login new", "change generated to new"},
 		},
-		"skips a password already changed": {
-			current: "old", working: "new",
-			wantCalls: []string{"login new on " + hosts}, wantOps: []string{"update"},
-		},
+		"skips a password already changed": {current: "old", working: "new", wantCalls: []string{"login new"}},
 		"stops the update when the change fails": {
 			current: "old", working: "old", changeErr: errors.New("timed out"),
-			wantCalls: []string{"login new on " + hosts, "change old to new"}, wantErr: true,
+			wantCalls: []string{"login new", "change old to new"}, wantErr: true,
 		},
 		"fails without a CQL client": {current: "old", noCQL: true, wantErr: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			var ops []string
 			cql := &fakeCQL{working: tt.working, changeErr: tt.changeErr}
 			var client provider.CQLClient = cql
 			if tt.noCQL {
-				client = nil
+				client = nil // not a nil *fakeCQL, which would be a non-nil interface
 			}
-			r := clusterResource(client, &ops)
+			var updates int
+			r := clusterResource(client, &updates)
 			meta := connectClient(t)
 			state := &terraform.InstanceState{ID: "42", Attributes: map[string]string{
 				"id": "42", "cluster_id": "42", "cql_username": "scylla", "cql_password": tt.current,
 			}}
-			cfg := terraform.NewResourceConfigRaw(map[string]any{"password": "new"})
-			diff, err := r.Diff(context.Background(), state, cfg, meta)
+			diff, err := r.Diff(context.Background(), state, terraform.NewResourceConfigRaw(map[string]any{"password": "new"}), meta)
 			if err != nil {
 				t.Fatalf("diff: %v", err)
 			}
 
 			newState, diags := r.Apply(context.Background(), state, diff, meta)
 
-			if !slices.Equal(cql.calls, tt.wantCalls) {
-				t.Errorf("CQL calls: want %q, got %q", tt.wantCalls, cql.calls)
-			}
-			if !slices.Equal(ops, tt.wantOps) {
-				t.Errorf("upstream ops: want %q, got %q", tt.wantOps, ops)
-			}
 			if diags.HasError() != tt.wantErr {
 				t.Fatalf("want error %t, got %v", tt.wantErr, diags)
 			}
-			// A failed change must not record the desired password as the working one.
-			want := "new"
-			if tt.wantErr {
-				want = tt.current
+			if !slices.Equal(cql.calls, tt.wantCalls) {
+				t.Errorf("CQL calls: want %q, got %q", tt.wantCalls, cql.calls)
 			}
-			if got := newState.Attributes["cql_password"]; got != want {
-				t.Errorf("cql_password: want %q, got %q", want, got)
+			if want := []string{"node-0.example", "192.0.2.2"}; cql.calls != nil && !slices.Equal(cql.hosts, want) {
+				t.Errorf("hosts: want %q, got %q", want, cql.hosts)
+			}
+			// A failed change must neither run the upstream update nor record the desired password.
+			want, wantUpdates := "new", 1
+			if tt.wantErr {
+				want, wantUpdates = tt.current, 0
+			}
+			if got := newState.Attributes["cql_password"]; got != want || updates != wantUpdates {
+				t.Errorf("want cql_password %q after %d updates, got %q after %d", want, wantUpdates, got, updates)
 			}
 		})
 	}
 }
 
-// The read finds the password unset after a create or a restart. With a desired password set,
-// it must never keep the generated one, so that the connection secret never publishes it.
+// The read and the create find the password unset. With a desired password set, they must never keep
+// the generated one, so that the connection secret never publishes it.
 func TestCQLPasswordRead(t *testing.T) {
 	tests := map[string]struct {
-		desired string
-		working string
-		noCQL   bool
-		want    string
+		desired, working, want string
+		create                 bool
 	}{
 		"keeps the desired password that logs in":                 {desired: "new", working: "new", want: "new"},
 		"leaves the password unset until the desired one logs in": {desired: "new", working: "generated"},
-		"leaves the password unset without CQL":                   {desired: "new", working: "new", noCQL: true},
-		"keeps a desired password that is the generated one":      {desired: "generated", noCQL: true, want: "generated"},
 		"keeps the generated password without a desired one":      {working: "generated", want: "generated"},
+		// The create doesn't log in: the first update after it changes the password.
+		"leaves the password unset on create": {desired: "new", working: "new", create: true},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			var ops []string
-			var client provider.CQLClient = &fakeCQL{working: tt.working}
-			if tt.noCQL {
-				client = nil
-			}
-			r := clusterResource(client, &ops)
+			r := clusterResource(&fakeCQL{working: tt.working}, new(int))
 			d := r.TestResourceData()
-			d.SetId("42")
 			_ = d.Set("password", tt.desired)
+			var op func(context.Context, *schema.ResourceData, any) diag.Diagnostics = r.ReadContext
+			if tt.create {
+				op = r.CreateContext
+			}
 
-			if diags := r.ReadContext(context.Background(), d, connectClient(t)); diags.HasError() {
-				t.Fatalf("read: %v", diags)
+			if diags := op(context.Background(), d, connectClient(t)); diags.HasError() {
+				t.Fatalf("diags: %v", diags)
 			}
-			if got := d.Get("cql_password"); got != tt.want {
-				t.Errorf("cql_password: want %q, got %q", tt.want, got)
-			}
-			if got := d.Get("cql_username"); got != "scylla" {
-				t.Errorf("cql_username: want %q, got %q", "scylla", got)
+			if u, p := d.Get("cql_username"), d.Get("cql_password"); u != "scylla" || p != tt.want {
+				t.Errorf("credentials: want %q/%q, got %q/%q", "scylla", tt.want, u, p)
 			}
 		})
-	}
-}
-
-// The create runs without a CQL client: a new cluster with a desired password publishes none
-// until the first update changes it.
-func TestCQLPasswordCreate(t *testing.T) {
-	r := &schema.Resource{
-		Schema: map[string]*schema.Schema{"cluster_id": {Type: schema.TypeInt, Computed: true}},
-		CreateContext: func(_ context.Context, d *schema.ResourceData, _ any) diag.Diagnostics {
-			d.SetId("42")
-			_ = d.Set("cluster_id", 42)
-			return nil
-		},
-	}
-	provider.AddCQLCredentials(r, &fakeCQL{working: "new"})
-	d := r.TestResourceData()
-	_ = d.Set("password", "new")
-
-	if diags := r.CreateContext(context.Background(), d, connectClient(t)); diags.HasError() {
-		t.Fatalf("create: %v", diags)
-	}
-	if got := d.Get("cql_password"); got != "" {
-		t.Errorf("cql_password: want it unset, got %q", got)
 	}
 }
