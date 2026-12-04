@@ -20,7 +20,7 @@ spec:
       try:
         - apply:
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless
@@ -36,7 +36,7 @@ spec:
             # Upstream waits up to 40m for cluster creation.
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless
@@ -53,10 +53,10 @@ spec:
             timeout: 30s
 
             content: |
-              EXTERNAL_NAME=$(${KUBECTL} get serverlessclusters.scylladbcloud.scylladbcloud.crossplane.io/e2e-cs-serverless -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
+              EXTERNAL_NAME=$(${KUBECTL} get serverlessclusters.scylladbcloud.crossplane.io/e2e-cs-serverless -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
               echo "Importing ServerlessCluster with external-name: ${EXTERNAL_NAME}"
               cat <<EOF | ${KUBECTL} apply -f -
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless-import
@@ -74,7 +74,7 @@ spec:
         - assert:
             timeout: 10m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-cs-serverless-import
@@ -87,6 +87,6 @@ spec:
         # Observe-only: deleting it leaves the ScyllaDB Cloud resource alone.
         - delete:
             ref:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: ServerlessCluster
               name: e2e-cs-serverless-import

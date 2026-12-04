@@ -4,18 +4,18 @@ kind: CustomResourceDefinition
 metadata:
   annotations:
     controller-gen.kubebuilder.io/version: v0.23.0
-  name: serverlessclusters.scylladbcloud.scylladbcloud.crossplane.io
+  name: allowlistrules.scylladbcloud.crossplane.io
 spec:
-  group: scylladbcloud.scylladbcloud.crossplane.io
+  group: scylladbcloud.crossplane.io
   names:
     categories:
     - crossplane
     - managed
     - scylladbcloud
-    kind: ServerlessCluster
-    listKind: ServerlessClusterList
-    plural: serverlessclusters
-    singular: serverlesscluster
+    kind: AllowListRule
+    listKind: AllowListRuleList
+    plural: allowlistrules
+    singular: allowlistrule
   scope: Cluster
   versions:
   - additionalPrinterColumns:
@@ -34,11 +34,7 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: ServerlessCluster is the Schema for the ServerlessClusters API.
-          Deprecated. This resource will be removed in v2.0.0. Before you upgrade,
-          create a scylladbcloud_cluster, move your data to it, and remove this resource.
-          A scylladbcloud_cluster cannot take over a serverless cluster. Removing
-          this resource deletes the serverless cluster.
+        description: AllowListRule is the Schema for the AllowListRules API.
         properties:
           apiVersion:
             description: |-
@@ -58,7 +54,7 @@ spec:
           metadata:
             type: object
           spec:
-            description: ServerlessClusterSpec defines the desired state of ServerlessCluster
+            description: AllowListRuleSpec defines the desired state of AllowListRule
             properties:
               deletionPolicy:
                 default: Delete
@@ -76,33 +72,91 @@ spec:
                 type: string
               forProvider:
                 properties:
+                  cidrBlock:
+                    description: |-
+                      Allowlisted CIDR block
+                    type: string
                   clusterId:
                     description: |-
-                      Serverless cluster id
+                      Cluster ID
                     format: int64
                     type: integer
-                  enableDns:
-                    description: |-
-                      Whether to enable CNAME for seed nodes
-                    type: boolean
-                  freeTier:
-                    description: |-
-                      Whether a cluster is in a free tier
-                    type: boolean
-                  hours:
-                    description: |-
-                      Hours for cluster to last
-                    format: int64
-                    type: integer
-                  name:
-                    description: |-
-                      Serverless cluster name
-                    type: string
-                  units:
-                    description: |-
-                      Processing units
-                    format: int64
-                    type: integer
+                  clusterIdRef:
+                    description: Reference to a Cluster in scylladbcloud to populate
+                      clusterId.
+                    properties:
+                      name:
+                        description: Name of the referenced object.
+                        type: string
+                      policy:
+                        description: Policies for referencing.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    required:
+                    - name
+                    type: object
+                  clusterIdSelector:
+                    description: Selector for a Cluster in scylladbcloud to populate
+                      clusterId.
+                    properties:
+                      matchControllerRef:
+                        description: |-
+                          MatchControllerRef ensures an object with the same controller reference
+                          as the selecting object is selected.
+                        type: boolean
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        description: MatchLabels ensures an object with matching labels
+                          is selected.
+                        type: object
+                      policy:
+                        description: Policies for selection.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    type: object
                 type: object
               initProvider:
                 description: |-
@@ -117,33 +171,91 @@ spec:
                   for example because of an external controller is managing them, like an
                   autoscaler.
                 properties:
+                  cidrBlock:
+                    description: |-
+                      Allowlisted CIDR block
+                    type: string
                   clusterId:
                     description: |-
-                      Serverless cluster id
+                      Cluster ID
                     format: int64
                     type: integer
-                  enableDns:
-                    description: |-
-                      Whether to enable CNAME for seed nodes
-                    type: boolean
-                  freeTier:
-                    description: |-
-                      Whether a cluster is in a free tier
-                    type: boolean
-                  hours:
-                    description: |-
-                      Hours for cluster to last
-                    format: int64
-                    type: integer
-                  name:
-                    description: |-
-                      Serverless cluster name
-                    type: string
-                  units:
-                    description: |-
-                      Processing units
-                    format: int64
-                    type: integer
+                  clusterIdRef:
+                    description: Reference to a Cluster in scylladbcloud to populate
+                      clusterId.
+                    properties:
+                      name:
+                        description: Name of the referenced object.
+                        type: string
+                      policy:
+                        description: Policies for referencing.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    required:
+                    - name
+                    type: object
+                  clusterIdSelector:
+                    description: Selector for a Cluster in scylladbcloud to populate
+                      clusterId.
+                    properties:
+                      matchControllerRef:
+                        description: |-
+                          MatchControllerRef ensures an object with the same controller reference
+                          as the selecting object is selected.
+                        type: boolean
+                      matchLabels:
+                        additionalProperties:
+                          type: string
+                        description: MatchLabels ensures an object with matching labels
+                          is selected.
+                        type: object
+                      policy:
+                        description: Policies for selection.
+                        properties:
+                          resolution:
+                            default: Required
+                            description: |-
+                              Resolution specifies whether resolution of this reference is required.
+                              The default is 'Required', which means the reconcile will fail if the
+                              reference cannot be resolved. 'Optional' means this reference will be
+                              a no-op if it cannot be resolved.
+                            enum:
+                            - Required
+                            - Optional
+                            type: string
+                          resolve:
+                            description: |-
+                              Resolve specifies when this reference should be resolved. The default
+                              is 'IfNotPresent', which will attempt to resolve the reference only when
+                              the corresponding field is not present. Use 'Always' to resolve the
+                              reference on every reconcile.
+                            enum:
+                            - Always
+                            - IfNotPresent
+                            type: string
+                        type: object
+                    type: object
                 type: object
               managementPolicies:
                 default:
@@ -232,43 +344,30 @@ spec:
             - forProvider
             type: object
             x-kubernetes-validations:
-            - message: spec.forProvider.name is a required parameter
+            - message: spec.forProvider.cidrBlock is a required parameter
               rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
-                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)
-                || (has(self.initProvider) && has(self.initProvider.name))'
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.cidrBlock)
+                || (has(self.initProvider) && has(self.initProvider.cidrBlock))'
           status:
-            description: ServerlessClusterStatus defines the observed state of ServerlessCluster.
+            description: AllowListRuleStatus defines the observed state of AllowListRule.
             properties:
               atProvider:
                 properties:
+                  cidrBlock:
+                    description: |-
+                      Allowlisted CIDR block
+                    type: string
                   clusterId:
                     description: |-
-                      Serverless cluster id
-                    format: int64
-                    type: integer
-                  enableDns:
-                    description: |-
-                      Whether to enable CNAME for seed nodes
-                    type: boolean
-                  freeTier:
-                    description: |-
-                      Whether a cluster is in a free tier
-                    type: boolean
-                  hours:
-                    description: |-
-                      Hours for cluster to last
+                      Cluster ID
                     format: int64
                     type: integer
                   id:
                     description: The ID of this resource.
                     type: string
-                  name:
+                  ruleId:
                     description: |-
-                      Serverless cluster name
-                    type: string
-                  units:
-                    description: |-
-                      Processing units
+                      Rule ID
                     format: int64
                     type: integer
                 type: object

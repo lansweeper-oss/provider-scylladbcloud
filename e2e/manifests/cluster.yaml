@@ -1,7 +1,7 @@
 # Dedicated cluster: the default uptest input. Creates billable instances
 # while the test runs. Values are taken from the upstream Terraform provider
 # example.
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.crossplane.io/v1alpha1
 kind: Cluster
 metadata:
   annotations:

@@ -33,7 +33,7 @@ spec:
       try:
         - apply:
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-cs-aws-vpc-peering
@@ -58,7 +58,7 @@ spec:
             # Upstream waits up to 40m for cluster creation.
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-cs-aws-vpc-peering
@@ -76,11 +76,11 @@ spec:
 
             content: |
               to_yaml_list() { printf '[%s]' "$(printf '%s' "$1" | sed 's/[^,][^,]*/"&"/g')"; }
-              CLUSTER_ID=$(${KUBECTL} get clusters.scylladbcloud.scylladbcloud.crossplane.io/e2e-cs-aws-vpc-peering -o jsonpath='{.status.atProvider.clusterId}')
-              DATACENTER=$(${KUBECTL} get clusters.scylladbcloud.scylladbcloud.crossplane.io/e2e-cs-aws-vpc-peering -o jsonpath='{.status.atProvider.datacenter}')
+              CLUSTER_ID=$(${KUBECTL} get clusters.scylladbcloud.crossplane.io/e2e-cs-aws-vpc-peering -o jsonpath='{.status.atProvider.clusterId}')
+              DATACENTER=$(${KUBECTL} get clusters.scylladbcloud.crossplane.io/e2e-cs-aws-vpc-peering -o jsonpath='{.status.atProvider.datacenter}')
               echo "Creating VpcPeering for cluster ID ${CLUSTER_ID} in datacenter ${DATACENTER}"
               cat <<EOF | ${KUBECTL} apply -f -
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: VpcPeering
               metadata:
                 name: e2e-vpc-peering
@@ -101,7 +101,7 @@ spec:
         - assert:
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: VpcPeering
               metadata:
                 name: e2e-vpc-peering
@@ -113,6 +113,6 @@ spec:
       finally:
         - delete:
             ref:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: VpcPeering
               name: e2e-vpc-peering

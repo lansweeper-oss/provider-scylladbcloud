@@ -20,7 +20,7 @@ spec:
       try:
         - apply:
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-ns-serverless
@@ -37,7 +37,7 @@ spec:
             # Upstream waits up to 40m for cluster creation.
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-ns-serverless
@@ -56,10 +56,10 @@ spec:
               - name: NAMESPACE
                 value: ($namespace)
             content: |
-              EXTERNAL_NAME=$(${KUBECTL} get -n "${NAMESPACE}" serverlessclusters.scylladbcloud.scylladbcloud.m.crossplane.io/e2e-ns-serverless -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
+              EXTERNAL_NAME=$(${KUBECTL} get -n "${NAMESPACE}" serverlessclusters.scylladbcloud.m.crossplane.io/e2e-ns-serverless -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
               echo "Importing ServerlessCluster with external-name: ${EXTERNAL_NAME}"
               cat <<EOF | ${KUBECTL} apply -n "${NAMESPACE}" -f -
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-ns-serverless-import
@@ -78,7 +78,7 @@ spec:
         - assert:
             timeout: 10m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: ServerlessCluster
               metadata:
                 name: e2e-ns-serverless-import
@@ -91,6 +91,6 @@ spec:
         # Observe-only: deleting it leaves the ScyllaDB Cloud resource alone.
         - delete:
             ref:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: ServerlessCluster
               name: e2e-ns-serverless-import

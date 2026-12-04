@@ -9,6 +9,7 @@
 package v1alpha1
 
 import (
+	"github.com/crossplane/crossplane/apis/v2/core/v2"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 )
 
@@ -51,6 +52,16 @@ func (in *AllowListRuleInitParameters) DeepCopyInto(out *AllowListRuleInitParame
 		in, out := &in.ClusterID, &out.ClusterID
 		*out = new(int64)
 		**out = **in
+	}
+	if in.ClusterIDRef != nil {
+		in, out := &in.ClusterIDRef, &out.ClusterIDRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.ClusterIDSelector != nil {
+		in, out := &in.ClusterIDSelector, &out.ClusterIDSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
 	}
 }
 
@@ -143,6 +154,16 @@ func (in *AllowListRuleParameters) DeepCopyInto(out *AllowListRuleParameters) {
 		in, out := &in.ClusterID, &out.ClusterID
 		*out = new(int64)
 		**out = **in
+	}
+	if in.ClusterIDRef != nil {
+		in, out := &in.ClusterIDRef, &out.ClusterIDRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.ClusterIDSelector != nil {
+		in, out := &in.ClusterIDSelector, &out.ClusterIDSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
 	}
 }
 
@@ -264,6 +285,16 @@ func (in *ClusterConnectionInitParameters) DeepCopyInto(out *ClusterConnectionIn
 		*out = new(int64)
 		**out = **in
 	}
+	if in.ClusterIDRef != nil {
+		in, out := &in.ClusterIDRef, &out.ClusterIDRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.ClusterIDSelector != nil {
+		in, out := &in.ClusterIDSelector, &out.ClusterIDSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Data != nil {
 		in, out := &in.Data, &out.Data
 		*out = make(map[string]*string, len(*in))
@@ -284,6 +315,16 @@ func (in *ClusterConnectionInitParameters) DeepCopyInto(out *ClusterConnectionIn
 		in, out := &in.Datacenter, &out.Datacenter
 		*out = new(string)
 		**out = **in
+	}
+	if in.DatacenterRef != nil {
+		in, out := &in.DatacenterRef, &out.DatacenterRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.DatacenterSelector != nil {
+		in, out := &in.DatacenterSelector, &out.DatacenterSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Name != nil {
 		in, out := &in.Name, &out.Name
@@ -440,6 +481,16 @@ func (in *ClusterConnectionParameters) DeepCopyInto(out *ClusterConnectionParame
 		*out = new(int64)
 		**out = **in
 	}
+	if in.ClusterIDRef != nil {
+		in, out := &in.ClusterIDRef, &out.ClusterIDRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.ClusterIDSelector != nil {
+		in, out := &in.ClusterIDSelector, &out.ClusterIDSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Data != nil {
 		in, out := &in.Data, &out.Data
 		*out = make(map[string]*string, len(*in))
@@ -460,6 +511,16 @@ func (in *ClusterConnectionParameters) DeepCopyInto(out *ClusterConnectionParame
 		in, out := &in.Datacenter, &out.Datacenter
 		*out = new(string)
 		**out = **in
+	}
+	if in.DatacenterRef != nil {
+		in, out := &in.DatacenterRef, &out.DatacenterRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.DatacenterSelector != nil {
+		in, out := &in.DatacenterSelector, &out.DatacenterSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Name != nil {
 		in, out := &in.Name, &out.Name
@@ -717,6 +778,11 @@ func (in *ClusterObservation) DeepCopyInto(out *ClusterObservation) {
 	if in.ClusterID != nil {
 		in, out := &in.ClusterID, &out.ClusterID
 		*out = new(int64)
+		**out = **in
+	}
+	if in.CqlUsername != nil {
+		in, out := &in.CqlUsername, &out.CqlUsername
+		*out = new(string)
 		**out = **in
 	}
 	if in.Datacenter != nil {
@@ -1622,10 +1688,30 @@ func (in *VpcPeeringInitParameters) DeepCopyInto(out *VpcPeeringInitParameters) 
 		*out = new(int64)
 		**out = **in
 	}
+	if in.ClusterIDRef != nil {
+		in, out := &in.ClusterIDRef, &out.ClusterIDRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.ClusterIDSelector != nil {
+		in, out := &in.ClusterIDSelector, &out.ClusterIDSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Datacenter != nil {
 		in, out := &in.Datacenter, &out.Datacenter
 		*out = new(string)
 		**out = **in
+	}
+	if in.DatacenterRef != nil {
+		in, out := &in.DatacenterRef, &out.DatacenterRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.DatacenterSelector != nil {
+		in, out := &in.DatacenterSelector, &out.DatacenterSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.PeerAccountID != nil {
 		in, out := &in.PeerAccountID, &out.PeerAccountID
@@ -1786,10 +1872,30 @@ func (in *VpcPeeringParameters) DeepCopyInto(out *VpcPeeringParameters) {
 		*out = new(int64)
 		**out = **in
 	}
+	if in.ClusterIDRef != nil {
+		in, out := &in.ClusterIDRef, &out.ClusterIDRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.ClusterIDSelector != nil {
+		in, out := &in.ClusterIDSelector, &out.ClusterIDSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Datacenter != nil {
 		in, out := &in.Datacenter, &out.Datacenter
 		*out = new(string)
 		**out = **in
+	}
+	if in.DatacenterRef != nil {
+		in, out := &in.DatacenterRef, &out.DatacenterRef
+		*out = new(v2.Reference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.DatacenterSelector != nil {
+		in, out := &in.DatacenterSelector, &out.DatacenterSelector
+		*out = new(v2.Selector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.PeerAccountID != nil {
 		in, out := &in.PeerAccountID, &out.PeerAccountID

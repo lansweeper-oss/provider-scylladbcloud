@@ -18,7 +18,7 @@ spec:
       try:
         - apply:
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-ns-allowlistrule
@@ -44,7 +44,7 @@ spec:
             # Upstream waits up to 40m for cluster creation.
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-ns-allowlistrule
@@ -63,11 +63,11 @@ spec:
               - name: NAMESPACE
                 value: ($namespace)
             content: |
-              CLUSTER_ID=$(${KUBECTL} get -n "${NAMESPACE}" clusters.scylladbcloud.scylladbcloud.m.crossplane.io/e2e-ns-allowlistrule -o jsonpath='{.status.atProvider.clusterId}')
-              DATACENTER=$(${KUBECTL} get -n "${NAMESPACE}" clusters.scylladbcloud.scylladbcloud.m.crossplane.io/e2e-ns-allowlistrule -o jsonpath='{.status.atProvider.datacenter}')
+              CLUSTER_ID=$(${KUBECTL} get -n "${NAMESPACE}" clusters.scylladbcloud.m.crossplane.io/e2e-ns-allowlistrule -o jsonpath='{.status.atProvider.clusterId}')
+              DATACENTER=$(${KUBECTL} get -n "${NAMESPACE}" clusters.scylladbcloud.m.crossplane.io/e2e-ns-allowlistrule -o jsonpath='{.status.atProvider.datacenter}')
               echo "Creating AllowListRule for cluster ID ${CLUSTER_ID} in datacenter ${DATACENTER}"
               cat <<EOF | ${KUBECTL} apply -n "${NAMESPACE}" -f -
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: AllowListRule
               metadata:
                 name: e2e-allowlist
@@ -85,7 +85,7 @@ spec:
         - assert:
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: AllowListRule
               metadata:
                 name: e2e-allowlist
@@ -97,6 +97,6 @@ spec:
       finally:
         - delete:
             ref:
-              apiVersion: scylladbcloud.scylladbcloud.m.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
               kind: AllowListRule
               name: e2e-allowlist

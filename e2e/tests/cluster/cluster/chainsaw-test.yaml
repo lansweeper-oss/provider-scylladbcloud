@@ -19,7 +19,7 @@ spec:
       try:
         - apply:
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-cs-cluster
@@ -44,7 +44,7 @@ spec:
             # Upstream waits up to 40m for cluster creation.
             timeout: 45m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-cs-cluster
@@ -61,10 +61,10 @@ spec:
             timeout: 30s
 
             content: |
-              EXTERNAL_NAME=$(${KUBECTL} get clusters.scylladbcloud.scylladbcloud.crossplane.io/e2e-cs-cluster -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
+              EXTERNAL_NAME=$(${KUBECTL} get clusters.scylladbcloud.crossplane.io/e2e-cs-cluster -o jsonpath='{.metadata.annotations.crossplane\.io/external-name}')
               echo "Importing Cluster with external-name: ${EXTERNAL_NAME}"
               cat <<EOF | ${KUBECTL} apply -f -
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-cs-cluster-import
@@ -83,7 +83,7 @@ spec:
         - assert:
             timeout: 10m
             resource:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: Cluster
               metadata:
                 name: e2e-cs-cluster-import
@@ -96,6 +96,6 @@ spec:
         # Observe-only: deleting it leaves the ScyllaDB Cloud resource alone.
         - delete:
             ref:
-              apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
               kind: Cluster
               name: e2e-cs-cluster-import

@@ -1,4 +1,4 @@
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.crossplane.io/v1alpha1
 kind: AllowListRule
 metadata:
   annotations:
@@ -9,4 +9,6 @@ metadata:
 spec:
   forProvider:
     cidrBlock: 89.74.148.54/32
-    clusterId: 1337
+    clusterIdSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example

@@ -11,7 +11,6 @@ import (
 
 	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -182,18 +181,18 @@ func TestTerraformSetupBuilder(t *testing.T) {
 	newObjects := func(credentials string) []runtime.Object {
 		return []runtime.Object{
 			&corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{Name: "scylla-creds", Namespace: ns},
-				Data:       map[string][]byte{"credentials": []byte(credentials)},
+				Name: "scylla-creds", Namespace: ns,
+				Data: map[string][]byte{"credentials": []byte(credentials)},
 			},
 			&namespacedv1beta1.ProviderConfig{
-				ObjectMeta: metav1.ObjectMeta{Name: "default", Namespace: ns},
+				Name: "default", Namespace: ns,
 				Spec: namespacedv1beta1.ProviderConfigSpec{
 					Credentials: namespacedv1beta1.ProviderCredentials{
 						Source: xpv2.CredentialsSourceSecret,
 						CommonCredentialSelectors: xpv2.CommonCredentialSelectors{
 							SecretRef: &xpv2.SecretKeySelector{
-								SecretReference: xpv2.SecretReference{Name: "scylla-creds"},
-								Key:             "credentials",
+								Name: "scylla-creds",
+								Key:  "credentials",
 							},
 						},
 					},
@@ -204,7 +203,7 @@ func TestTerraformSetupBuilder(t *testing.T) {
 	// The UID is set by the API server on real objects; the ProviderConfig
 	// usage tracker names its ProviderConfigUsage after it.
 	mg := &scyllav1alpha1.Cluster{
-		ObjectMeta: metav1.ObjectMeta{Name: "my-cluster", Namespace: ns, UID: "0b5e7a3e-5b1c-4d1e-9a4f-3f2d1c0b9a8e"},
+		Name: "my-cluster", Namespace: ns, UID: "0b5e7a3e-5b1c-4d1e-9a4f-3f2d1c0b9a8e",
 	}
 	mg.Spec.ProviderConfigReference = &xpv2.ProviderConfigReference{Kind: "ProviderConfig", Name: "default"}
 
@@ -255,18 +254,18 @@ func TestTerraformSetupBuilderClusterScoped(t *testing.T) {
 	}
 	kube := fake.NewClientBuilder().WithScheme(scheme).WithRuntimeObjects(
 		&corev1.Secret{
-			ObjectMeta: metav1.ObjectMeta{Name: "scylla-creds", Namespace: "crossplane-system"},
-			Data:       map[string][]byte{"credentials": []byte(`{"token":"tok"}`)},
+			Name: "scylla-creds", Namespace: "crossplane-system",
+			Data: map[string][]byte{"credentials": []byte(`{"token":"tok"}`)},
 		},
 		&clusterv1beta1.ProviderConfig{
-			ObjectMeta: metav1.ObjectMeta{Name: "default"},
+			Name: "default",
 			Spec: clusterv1beta1.ProviderConfigSpec{
 				Credentials: clusterv1beta1.ProviderCredentials{
 					Source: xpv2.CredentialsSourceSecret,
 					CommonCredentialSelectors: xpv2.CommonCredentialSelectors{
 						SecretRef: &xpv2.SecretKeySelector{
-							SecretReference: xpv2.SecretReference{Name: "scylla-creds", Namespace: "crossplane-system"},
-							Key:             "credentials",
+							Name: "scylla-creds", Namespace: "crossplane-system",
+							Key: "credentials",
 						},
 					},
 				},
@@ -274,7 +273,7 @@ func TestTerraformSetupBuilderClusterScoped(t *testing.T) {
 		},
 	).Build()
 
-	mg := &clusterscyllav1alpha1.Cluster{ObjectMeta: metav1.ObjectMeta{Name: "my-cluster", UID: "4c1f8d2e-7a3b-4e5f-9c0d-1b2a3c4d5e6f"}}
+	mg := &clusterscyllav1alpha1.Cluster{Name: "my-cluster", UID: "4c1f8d2e-7a3b-4e5f-9c0d-1b2a3c4d5e6f"}
 	mg.Spec.ProviderConfigReference = &xpv2.Reference{Name: "default"}
 
 	rc := &recordingConfigure{}

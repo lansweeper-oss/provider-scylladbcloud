@@ -48,8 +48,8 @@ func TestResourceGroupsAndKinds(t *testing.T) {
 		provider  *ujconfig.Provider
 		rootGroup string
 	}{
-		"Cluster":    {provider: GetProvider(provider.New(context.Background())), rootGroup: "scylladbcloud.crossplane.io"},
-		"Namespaced": {provider: GetProviderNamespaced(provider.New(context.Background())), rootGroup: "scylladbcloud.m.crossplane.io"},
+		"Cluster":    {provider: GetProvider(provider.New(context.Background())), rootGroup: "crossplane.io"},
+		"Namespaced": {provider: GetProviderNamespaced(provider.New(context.Background())), rootGroup: "m.crossplane.io"},
 	}
 
 	for scope, tc := range providers {
@@ -77,6 +77,28 @@ func TestResourceGroupsAndKinds(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestClusterReferences(t *testing.T) {
+	want := map[string][]string{
+		"scylladbcloud_allowlist_rule":     {"cluster_id"},
+		"scylladbcloud_cluster_connection": {"cluster_id", "datacenter"},
+		"scylladbcloud_vpc_peering":        {"cluster_id", "datacenter"},
+	}
+	for scope, p := range map[string]*ujconfig.Provider{"Cluster": GetProvider(provider.New(context.Background())), "Namespaced": GetProviderNamespaced(provider.New(context.Background()))} {
+		for name, fields := range want {
+			for _, field := range fields {
+				ref, ok := p.Resources[name].References[field]
+				if !ok {
+					t.Errorf("%s %s: no %s reference", scope, name, field)
+					continue
+				}
+				if ref.TerraformName != "scylladbcloud_cluster" {
+					t.Errorf("%s %s: %s references %q, want scylladbcloud_cluster", scope, name, field, ref.TerraformName)
+				}
+			}
+		}
 	}
 }
 

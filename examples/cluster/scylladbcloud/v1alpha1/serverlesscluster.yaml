@@ -1,4 +1,4 @@
-apiVersion: scylladbcloud.scylladbcloud.crossplane.io/v1alpha1
+apiVersion: scylladbcloud.crossplane.io/v1alpha1
 kind: ServerlessCluster
 metadata:
   annotations:

@@ -21,11 +21,31 @@ type VpcPeeringInitParameters struct {
 
 	// (Number) Cluster ID. Changing it replaces the peering.
 	// Cluster ID. Changing it replaces the peering.
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/namespaced/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractResourceID()
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
+
+	// Reference to a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDRef *v2.NamespacedReference `json:"clusterIdRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDSelector *v2.NamespacedSelector `json:"clusterIdSelector,omitempty" tf:"-"`
 
 	// (String) Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
 	// Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/namespaced/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractParamPath("datacenter",true)
 	Datacenter *string `json:"datacenter,omitempty" tf:"datacenter,omitempty"`
+
+	// Reference to a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterRef *v2.NamespacedReference `json:"datacenterRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterSelector *v2.NamespacedSelector `json:"datacenterSelector,omitempty" tf:"-"`
 
 	// (String) Peer Account ID
 	// Peer Account ID
@@ -99,13 +119,33 @@ type VpcPeeringParameters struct {
 
 	// (Number) Cluster ID. Changing it replaces the peering.
 	// Cluster ID. Changing it replaces the peering.
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/namespaced/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractResourceID()
 	// +kubebuilder:validation:Optional
 	ClusterID *int64 `json:"clusterId,omitempty" tf:"cluster_id,omitempty"`
 
+	// Reference to a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDRef *v2.NamespacedReference `json:"clusterIdRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate clusterId.
+	// +kubebuilder:validation:Optional
+	ClusterIDSelector *v2.NamespacedSelector `json:"clusterIdSelector,omitempty" tf:"-"`
+
 	// (String) Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
 	// Cluster datacenter name, in any letter case. Changing it to another datacenter replaces the peering.
+	// +crossplane:generate:reference:type=github.com/lansweeper-oss/provider-scylladbcloud/apis/namespaced/scylladbcloud/v1alpha1.Cluster
+	// +crossplane:generate:reference:extractor=github.com/crossplane/upjet/v2/pkg/resource.ExtractParamPath("datacenter",true)
 	// +kubebuilder:validation:Optional
 	Datacenter *string `json:"datacenter,omitempty" tf:"datacenter,omitempty"`
+
+	// Reference to a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterRef *v2.NamespacedReference `json:"datacenterRef,omitempty" tf:"-"`
+
+	// Selector for a Cluster in scylladbcloud to populate datacenter.
+	// +kubebuilder:validation:Optional
+	DatacenterSelector *v2.NamespacedSelector `json:"datacenterSelector,omitempty" tf:"-"`
 
 	// (String) Peer Account ID
 	// Peer Account ID
@@ -164,8 +204,6 @@ type VpcPeeringStatus struct {
 type VpcPeering struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.clusterId) || (has(self.initProvider) && has(self.initProvider.clusterId))",message="spec.forProvider.clusterId is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.datacenter) || (has(self.initProvider) && has(self.initProvider.datacenter))",message="spec.forProvider.datacenter is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.peerAccountId) || (has(self.initProvider) && has(self.initProvider.peerAccountId))",message="spec.forProvider.peerAccountId is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.peerRegion) || (has(self.initProvider) && has(self.initProvider.peerRegion))",message="spec.forProvider.peerRegion is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.peerVpcId) || (has(self.initProvider) && has(self.initProvider.peerVpcId))",message="spec.forProvider.peerVpcId is a required parameter"
