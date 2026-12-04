@@ -10,6 +10,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -28,11 +30,66 @@ const (
 )
 
 // New exposes the upstream internal SDKv2 provider constructor to other modules,
-// with the cluster resource extended by AddCQLCredentials.
+// with the cluster resource extended by AddCQLCredentials, and both cluster resources by AddImportByName.
 func New(ctx context.Context) *schema.Provider {
 	p := internalprovider.New(ctx)
-	AddCQLCredentials(p.ResourcesMap["scylladbcloud_cluster"])
+	cluster := p.ResourcesMap["scylladbcloud_cluster"]
+	AddCQLCredentials(cluster)
+	// After AddCQLCredentials, so the name is resolved before anything else reads the ID.
+	AddImportByName(cluster)
+	AddImportByName(p.ResourcesMap["scylladbcloud_serverless_cluster"])
 	return p
+}
+
+// AddImportByName lets the ID of a cluster resource (dedicated or serverless) be the cluster name
+// instead of its numeric ID, so it can be imported with its name as the external name.
+// Both kinds share the account's cluster list, so a name used by one of each is ambiguous.
+// A non-numeric ID is resolved to the numeric one before the upstream read,
+// and Upjet then writes the numeric ID back to the external-name annotation.
+// A cluster whose name is a number can only be imported by its ID.
+func AddImportByName(r *schema.Resource) {
+	read := r.ReadContext
+	r.ReadContext = func(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
+		key := d.Id()
+		if _, err := strconv.ParseInt(key, 10, 64); key == "" || err == nil {
+			return read(ctx, d, meta)
+		}
+		id, err := clusterIDByName(ctx, meta.(*scylla.Client), key)
+		if err != nil {
+			return diag.Errorf("cannot resolve cluster name %q to an ID: %s", key, err)
+		}
+		d.SetId(id)
+		if id == "" {
+			return nil // no such cluster: the resource doesn't exist
+		}
+		return read(ctx, d, meta)
+	}
+}
+
+// clusterIDByName returns the ID of the only cluster called name, skipping deleted clusters
+// like upstream does. It returns "" when no cluster matches, and an error when several do,
+// so that an ambiguous name never resolves to an arbitrary cluster.
+func clusterIDByName(ctx context.Context, c *scylla.Client, name string) (string, error) {
+	clusters, unreadable, err := c.ListClusters(ctx)
+	if err != nil {
+		return "", err
+	}
+	var found []int64
+	for _, cl := range clusters {
+		if cl.ClusterName == name && !strings.EqualFold(cl.Status, "DELETED") {
+			found = append(found, cl.ID)
+		}
+	}
+	switch {
+	case len(found) == 1:
+		return strconv.FormatInt(found[0], 10), nil
+	case len(found) > 1:
+		return "", fmt.Errorf("the name matches %d clusters %v: use the cluster ID instead", len(found), found)
+	case unreadable > 0:
+		// The cluster may be one of those, so "doesn't exist" could be wrong.
+		return "", fmt.Errorf("no cluster has this name, but the API couldn't read %d clusters", unreadable)
+	}
+	return "", nil
 }
 
 // AddCQLCredentials adds the cql_username and cql_password attributes to the cluster resource.
@@ -58,16 +115,16 @@ func AddCQLCredentials(r *schema.Resource) {
 type resourceOp = func(context.Context, *schema.ResourceData, any) diag.Diagnostics
 
 // withCQLCredentials runs op, then fetches the CQL credentials of the cluster op left in d.
-// They're fetched on every read, so a rotated password reaches the connection secret
-// on the next reconcile, at the cost of one API call per read.
+// They're fetched only while unset, which saves an API call on every reconcile.
+// Fetching more often wouldn't catch a rotation anyway: the API can't change the password,
+// and a password changed with ALTER ROLE most likely never reaches the connect endpoint.
 // A failed fetch is only a warning, like a failed CA certificate fetch upstream:
-// it must never break a read or leak a cluster that was just created. The values from
-// the last successful fetch stay in place, and the next read retries.
+// it must never break a read or leak a cluster that was just created. The next read retries.
 func withCQLCredentials(op resourceOp) resourceOp {
 	return func(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 		diags := op(ctx, d, meta)
 		clusterID := int64(d.Get("cluster_id").(int))
-		if diags.HasError() || d.Id() == "" || clusterID == 0 {
+		if diags.HasError() || d.Id() == "" || clusterID == 0 || d.Get("cql_password").(string) != "" {
 			return diags
 		}
 		conn, err := meta.(*scylla.Client).Connect(ctx, clusterID)
