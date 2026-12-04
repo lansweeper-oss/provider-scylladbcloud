@@ -133,6 +133,15 @@ spec:
                 echo "Cannot log in to ${SEED} with the $2 password after 10m" >&2
                 return 1
               }
+              # ScyllaDB caches roles, so a node may take a moment to reject a changed password.
+              wait_rejected() {
+                for i in $(seq 1 12); do
+                  cql_login "$1" || return 0
+                  sleep 10
+                done
+                echo "The $2 password still logs in to ${SEED} after 2m" >&2
+                return 1
+              }
               # Sets the desired password and waits for the connection secret to publish it.
               rotate() {
                 ${KUBECTL} -n crossplane-system create secret generic e2e-cs-cql-password-desired \
@@ -157,13 +166,13 @@ spec:
               FIRST="e2e-$(openssl rand -hex 16)"
               rotate "${FIRST}" first
               wait_login "${FIRST}" first
-              cql_login "${GENERATED}" && { echo "The generated password still logs in" >&2; exit 1; }
+              wait_rejected "${GENERATED}" generated
               echo "First rotation done: the generated password no longer logs in"
 
               SECOND="e2e-$(openssl rand -hex 16)"
               rotate "${SECOND}" second
               wait_login "${SECOND}" second
-              cql_login "${FIRST}" && { echo "The first password still logs in" >&2; exit 1; }
+              wait_rejected "${FIRST}" first
               echo "Second rotation done: the first password no longer logs in"
 
               case "$(secret e2e-cs-cql-password connectionString)" in

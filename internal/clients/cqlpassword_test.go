@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -68,10 +69,11 @@ func clusterResource(cql provider.CQLClient, updates *int) *schema.Resource {
 	return r
 }
 
-func connectClient(t *testing.T) any {
+// connectClient serves body as every API response: tests only call the connect endpoint.
+func connectClient(t *testing.T, body string) any {
 	t.Helper()
 	meta, err := provider.NewOfflineClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
-		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(connectBody)), Request: req}, nil
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body)), Request: req}, nil
 	}))
 	if err != nil {
 		t.Fatalf("cannot build the offline client: %v", err)
@@ -140,7 +142,7 @@ func TestCQLPasswordChange(t *testing.T) {
 			}
 			var updates int
 			r := clusterResource(client, &updates)
-			meta := connectClient(t)
+			meta := connectClient(t, connectBody)
 			state := &terraform.InstanceState{ID: "42", Attributes: map[string]string{
 				"id": "42", "cluster_id": "42", "cql_username": "scylla", "cql_password": tt.current,
 			}}
@@ -195,7 +197,7 @@ func TestCQLPasswordRead(t *testing.T) {
 				op = r.CreateContext
 			}
 
-			if diags := op(context.Background(), d, connectClient(t)); diags.HasError() {
+			if diags := op(context.Background(), d, connectClient(t, connectBody)); diags.HasError() {
 				t.Fatalf("diags: %v", diags)
 			}
 			if u, p := d.Get("cql_username"), d.Get("cql_password"); u != "scylla" || p != tt.want {
@@ -203,4 +205,54 @@ func TestCQLPasswordRead(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestCQLPasswordRotationAgainstScylla runs the rotation against a real ScyllaDB, with only the connect
+// endpoint faked. It needs a node with a superuser "scylla" whose password is "generated":
+//
+//	docker run -d --name scylla -p 127.0.0.1:19042:9042 scylladb/scylla --smp 1 --memory 750M \
+//	  --overprovisioned 1 --developer-mode 1 --authenticator PasswordAuthenticator --maintenance-socket workdir
+//	docker exec scylla cqlsh /var/lib/scylla/cql.m -e \
+//	  "CREATE ROLE scylla WITH SUPERUSER = true AND LOGIN = true AND PASSWORD = 'generated'"
+//	CQL_TEST_HOST=127.0.0.1:19042 go test ./internal/clients/ -run AgainstScylla
+func TestCQLPasswordRotationAgainstScylla(t *testing.T) {
+	host := os.Getenv("CQL_TEST_HOST")
+	if host == "" {
+		t.Skip("CQL_TEST_HOST is not set")
+	}
+	ctx, cql := context.Background(), CQLClient{}
+	meta := connectClient(t, `{"data":{"credentials":{"username":"scylla","password":"generated"},`+
+		`"connectDataCenters":[{"dcName":"dc1","dns":["`+host+`"]}]}}`)
+	r := clusterResource(cql, new(int))
+	state := &terraform.InstanceState{ID: "42", Attributes: map[string]string{"id": "42", "cluster_id": "42"}}
+
+	// Like a reconcile: refresh, plan against the desired password, apply.
+	reconcile := func(desired string) {
+		t.Helper()
+		var diags diag.Diagnostics
+		if state, diags = r.RefreshWithoutUpgrade(ctx, state, meta); diags.HasError() {
+			t.Fatalf("read: %v", diags)
+		}
+		diff, err := r.Diff(ctx, state, terraform.NewResourceConfigRaw(map[string]any{"password": desired}), meta)
+		if err != nil {
+			t.Fatalf("diff: %v", err)
+		}
+		if diff != nil && !diff.Empty() {
+			if state, diags = r.Apply(ctx, state, diff, meta); diags.HasError() {
+				t.Fatalf("apply: %v", diags)
+			}
+		}
+		if got := state.Attributes["cql_password"]; got != desired {
+			t.Fatalf("cql_password: want %q, got %q", desired, got)
+		}
+		if err := cql.Login(ctx, []string{host}, "scylla", desired); err != nil {
+			t.Fatalf("the %q password doesn't log in: %v", desired, err)
+		}
+	}
+	reconcile("generated")                   // the desired password is the generated one: nothing to change
+	reconcile(`it's "first"; --`)            // changed from the generated one
+	reconcile("second")                      // changed from the last known one
+	delete(state.Attributes, "cql_password") // a provider restart loses it
+	reconcile("second")                      // the read finds the desired one working
+	reconcile("generated")                   // back, so the test can run again
 }
