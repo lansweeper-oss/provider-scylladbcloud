@@ -81,6 +81,8 @@ The secret has these keys:
 | `password` | Password of that user |
 | `seeds` | Comma-separated node DNS names |
 | `ca.crt` | CA certificate for TLS connections, if in-transit encryption is enabled |
+| `datacenter` | Datacenter name, e.g. `AWS_US_EAST_1` |
+| `clusterName` | Cluster name |
 | `connectionString` | `cassandra://user:password@host:9042,...`, with the user and password percent-encoded |
 
 The username is also exposed in `status.atProvider.cqlUsername`.

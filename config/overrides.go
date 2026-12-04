@@ -53,10 +53,12 @@ func cqlConnectionDetails(attr map[string]any) (map[string][]byte, error) {
 	}
 	conn := map[string][]byte{}
 	for key, v := range map[string]any{
-		"username": attr["cql_username"],
-		"password": attr["cql_password"],
-		"ca.crt":   attr["ca_certificate"],
-		"seeds":    strings.Join(seeds, ","),
+		"username":    attr["cql_username"],
+		"password":    attr["cql_password"],
+		"ca.crt":      attr["ca_certificate"],
+		"seeds":       strings.Join(seeds, ","),
+		"datacenter":  attr["datacenter"],
+		"clusterName": attr["name"],
 	} {
 		if s, _ := v.(string); s != "" {
 			conn[key] = []byte(s)
