@@ -1,0 +1,181 @@
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: cluster-cql-password-rotation
+  labels:
+    suite: cql
+# Creates a dedicated, billable public cluster and rotates the password of its default CQL user
+# twice with passwordSecretRef: from the generated password, then from the first one.
+# The provider runs in Kind on the runner, so allowlisting the runner's IP lets it reach CQL.
+# Passwords are never printed.
+spec:
+  timeouts:
+    # Upstream waits up to 90m for cluster deletion.
+    delete: 95m
+    cleanup: 95m
+  steps:
+    # Before anything billable exists, so a tooling failure costs nothing.
+    - name: install-cqlsh
+      try:
+        - script:
+            timeout: 5m
+            content: |
+              set -eu
+              python3 -m venv /tmp/cqlsh-venv
+              /tmp/cqlsh-venv/bin/pip install --quiet scylla-cqlsh
+              /tmp/cqlsh-venv/bin/cqlsh --version
+
+    - name: create-cluster
+      try:
+        - apply:
+            resource:
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
+              kind: Cluster
+              metadata:
+                name: e2e-cs-cql-password
+                labels:
+                  e2e-test: "true"
+              spec:
+                forProvider:
+                  name: e2e-cs-cql-password
+                  cloud: AWS
+                  region: us-east-1
+                  nodeType: t3.micro
+                  minNodes: 3
+                  cidrBlock: 172.31.0.0/16
+                  # Public broadcast, so the runner (and the provider on it) reaches CQL over the internet.
+                  # The default (VPC peering) gives the nodes private IPs only.
+                  enableVpcPeering: false
+                  enableDns: true
+                  backupRetentionDays: 0
+                providerConfigRef:
+                  name: default
+                writeConnectionSecretToRef:
+                  name: e2e-cs-cql-password
+                  namespace: crossplane-system
+        - assert:
+            # Upstream waits up to 40m for cluster creation.
+            timeout: 45m
+            resource:
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
+              kind: Cluster
+              metadata:
+                name: e2e-cs-cql-password
+              status:
+                (conditions[?type == 'Ready']):
+                  - status: "True"
+        - assert:
+            timeout: 10m
+            resource:
+              apiVersion: v1
+              kind: Secret
+              metadata:
+                name: e2e-cs-cql-password
+                namespace: crossplane-system
+              (length(data.password || '') > `0`): true
+              (length(data.seeds || '') > `0`): true
+
+    - name: allow-the-runner
+      try:
+        - script:
+            timeout: 1m
+            content: |
+              set -eu
+              CLUSTER_ID=$(${KUBECTL} get clusters.scylladbcloud.crossplane.io/e2e-cs-cql-password -o jsonpath='{.status.atProvider.clusterId}')
+              RUNNER_IP=$(curl -fsS https://checkip.amazonaws.com | tr -d '[:space:]')
+              echo "Allowing CQL from the runner (${RUNNER_IP}) on cluster ${CLUSTER_ID}"
+              cat <<EOF | ${KUBECTL} apply -f -
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
+              kind: AllowListRule
+              metadata:
+                name: e2e-cs-cql-password-runner
+                labels:
+                  e2e-test: "true"
+              spec:
+                forProvider:
+                  clusterId: ${CLUSTER_ID}
+                  cidrBlock: ${RUNNER_IP}/32
+                providerConfigRef:
+                  name: default
+              EOF
+        - assert:
+            timeout: 45m
+            resource:
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
+              kind: AllowListRule
+              metadata:
+                name: e2e-cs-cql-password-runner
+              status:
+                (conditions[?type == 'Ready']):
+                  - status: "True"
+
+    - name: rotate-twice
+      try:
+        - script:
+            timeout: 40m
+            content: |
+              set -eu
+              secret() {
+                ${KUBECTL} -n crossplane-system get secret "$1" -o jsonpath="{.data.$2}" | base64 -d
+              }
+              USERNAME=$(secret e2e-cs-cql-password username)
+              SEED=$(secret e2e-cs-cql-password seeds | cut -d, -f1)
+              cql_login() {
+                /tmp/cqlsh-venv/bin/cqlsh "${SEED}" 9042 -u "${USERNAME}" -p "$1" --connect-timeout 10 \
+                  -e "SELECT now() FROM system.local;" > /dev/null 2>&1
+              }
+              # The allowlist can take a while to apply.
+              wait_login() {
+                for i in $(seq 1 30); do
+                  cql_login "$1" && return 0
+                  sleep 20
+                done
+                echo "Cannot log in to ${SEED} with the $2 password after 10m" >&2
+                return 1
+              }
+              # Sets the desired password and waits for the connection secret to publish it.
+              rotate() {
+                ${KUBECTL} -n crossplane-system create secret generic e2e-cs-cql-password-desired \
+                  --from-literal=password="$1" --dry-run=client -o yaml | ${KUBECTL} apply -f -
+                ${KUBECTL} patch clusters.scylladbcloud.crossplane.io/e2e-cs-cql-password --type merge -p \
+                  '{"spec":{"forProvider":{"passwordSecretRef":{"name":"e2e-cs-cql-password-desired","namespace":"crossplane-system","key":"password"}}}}'
+                # Crossplane doesn't watch the referenced secret: an annotation change makes it reconcile now.
+                ${KUBECTL} annotate --overwrite clusters.scylladbcloud.crossplane.io/e2e-cs-cql-password e2e-rotation="$2"
+                for i in $(seq 1 60); do
+                  [ "$(secret e2e-cs-cql-password password)" = "$1" ] && return 0
+                  sleep 10
+                done
+                echo "The connection secret doesn't hold the $2 password after 10m" >&2
+                ${KUBECTL} get clusters.scylladbcloud.crossplane.io/e2e-cs-cql-password -o jsonpath='{.status.conditions}' >&2
+                return 1
+              }
+
+              GENERATED=$(secret e2e-cs-cql-password password)
+              wait_login "${GENERATED}" generated
+              echo "The generated password logs in"
+
+              FIRST="e2e-$(openssl rand -hex 16)"
+              rotate "${FIRST}" first
+              wait_login "${FIRST}" first
+              cql_login "${GENERATED}" && { echo "The generated password still logs in" >&2; exit 1; }
+              echo "First rotation done: the generated password no longer logs in"
+
+              SECOND="e2e-$(openssl rand -hex 16)"
+              rotate "${SECOND}" second
+              wait_login "${SECOND}" second
+              cql_login "${FIRST}" && { echo "The first password still logs in" >&2; exit 1; }
+              echo "Second rotation done: the first password no longer logs in"
+
+              case "$(secret e2e-cs-cql-password connectionString)" in
+                cassandra://*"${SECOND}"@*) echo "The connection string has the new password" ;;
+                *) echo "The connection string doesn't have the new password" >&2; exit 1 ;;
+              esac
+      finally:
+        - delete:
+            ref:
+              apiVersion: scylladbcloud.crossplane.io/v1alpha1
+              kind: AllowListRule
+              name: e2e-cs-cql-password-runner
+        - script:
+            content: |
+              ${KUBECTL} -n crossplane-system delete secret e2e-cs-cql-password-desired --ignore-not-found

@@ -32,14 +32,20 @@ func Configure(p *config.Provider) {
 	p.AddResourceConfigurator("scylladbcloud_vpc_peering", referenceClusterDatacenter)
 	p.AddResourceConfigurator("scylladbcloud_cluster", func(r *config.Resource) {
 		r.Sensitive.AdditionalConnectionDetailsFn = cqlConnectionDetails
-		// The upstream docs don't cover this attribute, which the provider shim adds,
-		// so Upjet would otherwise borrow the doc of its "name" suffix.
-		r.MetaResource.ArgumentDocs["cql_username"] = r.TerraformResource.Schema["cql_username"].Description
+		// The upstream docs don't cover these attributes, which the provider shim adds,
+		// so Upjet would otherwise borrow the doc of a suffix, e.g. "name".
+		// An empty doc stops that and leaves only the schema description,
+		// which Upjet would otherwise print twice.
+		for _, attr := range []string{"cql_username", "password"} {
+			r.MetaResource.ArgumentDocs[attr] = ""
+		}
 	})
 }
 
 // cqlConnectionDetails publishes what a CQL client needs under plain keys, on top of the
-// attribute.cql_password key Upjet adds for the sensitive attribute.
+// attribute.cql_password and attribute.password keys Upjet adds for the sensitive attributes.
+// Upjet can't leave attribute.password out: the same mapping loads passwordSecretRef
+// into the Terraform state, and connection details can only be added to.
 // That's the output of the scylladbcloud_cql_auth data source, plus the CA certificate for TLS connections.
 // Empty values are skipped, e.g. ca.crt when in-transit encryption is disabled.
 func cqlConnectionDetails(attr map[string]any) (map[string][]byte, error) {

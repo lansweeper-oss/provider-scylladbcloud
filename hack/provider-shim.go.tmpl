@@ -8,6 +8,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 
 	internalprovider "github.com/scylladb/terraform-provider-scylladbcloud/internal/provider"
 	"github.com/scylladb/terraform-provider-scylladbcloud/internal/scylla"
+	"github.com/scylladb/terraform-provider-scylladbcloud/internal/scylla/model"
 )
 
 // Placeholders the offline client is built with. They are never sent anywhere:
@@ -29,12 +31,39 @@ const (
 	offlineUserAgent = "crossplane-provider-scylladbcloud-offline-diff-server"
 )
 
+// CQLClient talks to a cluster over CQL, as the given user of the cluster's hosts.
+// The provider shim can't import a CQL driver (it lives in the upstream module),
+// so the Crossplane provider passes one in with WithCQLClient.
+type CQLClient interface {
+	// Login returns nil if the password logs in.
+	Login(ctx context.Context, hosts []string, username, password string) error
+	// ChangePassword logs in with the current password and sets the desired one with ALTER ROLE.
+	ChangePassword(ctx context.Context, hosts []string, username, current, desired string) error
+}
+
+// Option configures the provider New returns.
+type Option func(*options)
+
+type options struct {
+	cql CQLClient
+}
+
+// WithCQLClient lets the cluster resource change the password of its default CQL user.
+// Without it, a cluster with the password attribute set fails to update.
+func WithCQLClient(c CQLClient) Option {
+	return func(o *options) { o.cql = c }
+}
+
 // New exposes the upstream internal SDKv2 provider constructor to other modules,
 // with the cluster resource extended by AddCQLCredentials, and both cluster resources by AddImportByName.
-func New(ctx context.Context) *schema.Provider {
+func New(ctx context.Context, opts ...Option) *schema.Provider {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
 	p := internalprovider.New(ctx)
 	cluster := p.ResourcesMap["scylladbcloud_cluster"]
-	AddCQLCredentials(cluster)
+	AddCQLCredentials(cluster, o.cql)
 	// After AddCQLCredentials, so the name is resolved before anything else reads the ID.
 	AddImportByName(cluster)
 	AddImportByName(p.ResourcesMap["scylladbcloud_serverless_cluster"])
@@ -96,7 +125,11 @@ func clusterIDByName(ctx context.Context, c *scylla.Client, name string) (string
 // They hold what the scylladbcloud_cql_auth data source returns, which Upjet can't expose
 // because it has no data source support. The password is sensitive, so Upjet writes it
 // to the managed resource's connection secret and leaves it out of the status.
-func AddCQLCredentials(r *schema.Resource) {
+//
+// It also adds password, the one the user wants. When it's set and differs from cql_password, the update
+// changes the password over CQL with cql, which needs network access to the cluster's CQL port.
+// The API can't change that password, and its connect endpoint keeps returning the generated one.
+func AddCQLCredentials(r *schema.Resource, cql CQLClient) {
 	r.Schema["cql_username"] = &schema.Schema{
 		Description: "The username of the cluster's default CQL user.",
 		Type:        schema.TypeString,
@@ -108,8 +141,17 @@ func AddCQLCredentials(r *schema.Resource) {
 		Computed:    true,
 		Sensitive:   true,
 	}
-	r.CreateContext = withCQLCredentials(r.CreateContext)
-	r.ReadContext = withCQLCredentials(r.ReadContext)
+	r.Schema["password"] = &schema.Schema{
+		Description: "The password to set for the cluster's default CQL user, instead of the generated one. " +
+			"The provider sets it with ALTER ROLE over CQL, so it needs network access to the cluster's CQL port.",
+		Type:      schema.TypeString,
+		Optional:  true,
+		Sensitive: true,
+	}
+	r.CreateContext = withCQLCredentials(r.CreateContext, nil)
+	r.ReadContext = withCQLCredentials(r.ReadContext, cql)
+	r.UpdateContext = withCQLPasswordChange(r.UpdateContext, cql)
+	r.CustomizeDiff = withCQLPasswordDiff(r.CustomizeDiff)
 }
 
 type resourceOp = func(context.Context, *schema.ResourceData, any) diag.Diagnostics
@@ -118,9 +160,16 @@ type resourceOp = func(context.Context, *schema.ResourceData, any) diag.Diagnost
 // They're fetched only while unset, which saves an API call on every reconcile.
 // Fetching more often wouldn't catch a rotation anyway: the API can't change the password,
 // and the connect endpoint keeps returning the original password after an ALTER ROLE.
+//
+// The password is unset on create, and after a provider restart, which loses the Terraform state
+// (Upjet doesn't rebuild sensitive attributes from the connection secret).
+// With the password attribute set, the generated password is never kept, so it never reaches the
+// connection secret: the password stays unset until the desired one logs in, and the update
+// that changes it falls back to the generated one. The check costs one CQL login per read while unset,
+// so once after a restart, or on each reconcile while a change keeps failing.
 // A failed fetch is only a warning, like a failed CA certificate fetch upstream:
 // it must never break a read or leak a cluster that was just created. The next read retries.
-func withCQLCredentials(op resourceOp) resourceOp {
+func withCQLCredentials(op resourceOp, cql CQLClient) resourceOp {
 	return func(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
 		diags := op(ctx, d, meta)
 		clusterID := int64(d.Get("cluster_id").(int))
@@ -135,10 +184,93 @@ func withCQLCredentials(op resourceOp) resourceOp {
 				Detail:   err.Error(),
 			})
 		}
-		_ = d.Set("cql_username", conn.Credentials.Username)
-		_ = d.Set("cql_password", conn.Credentials.Password)
+		username, password := conn.Credentials.Username, conn.Credentials.Password
+		if desired := d.Get("password").(string); desired != "" && desired != password {
+			password = ""
+			if cql != nil && cql.Login(ctx, cqlHosts(conn), username, desired) == nil {
+				password = desired
+			}
+		}
+		_ = d.Set("cql_username", username)
+		_ = d.Set("cql_password", password)
 		return diags
 	}
+}
+
+// withCQLPasswordDiff plans cql_password to become the password attribute when they differ,
+// which makes the update change it. Not on create: the cluster starts with its generated password
+// (the API takes none) and the first update after the create changes it.
+func withCQLPasswordDiff(next schema.CustomizeDiffFunc) schema.CustomizeDiffFunc {
+	return func(ctx context.Context, d *schema.ResourceDiff, meta any) error {
+		if next != nil {
+			if err := next(ctx, d, meta); err != nil {
+				return err
+			}
+		}
+		desired := d.Get("password").(string)
+		if d.Id() == "" || desired == "" || desired == d.Get("cql_password").(string) {
+			return nil
+		}
+		return d.SetNew("cql_password", desired)
+	}
+}
+
+// withCQLPasswordChange changes the CQL password planned by withCQLPasswordDiff, then runs op.
+// The change goes first because it's safe to retry and op isn't always: when op fails,
+// Upjet doesn't keep the new state, and the next update finds the desired password already working.
+func withCQLPasswordChange(op resourceOp, cql CQLClient) resourceOp {
+	return func(ctx context.Context, d *schema.ResourceData, meta any) diag.Diagnostics {
+		if !d.HasChange("cql_password") {
+			return op(ctx, d, meta)
+		}
+		current, desired := d.GetChange("cql_password")
+		if err := changeCQLPassword(ctx, meta.(*scylla.Client), cql, d, current.(string), desired.(string)); err != nil {
+			_ = d.Set("cql_password", current)
+			return diag.Errorf("cannot change the CQL password: %s", err)
+		}
+		return op(ctx, d, meta)
+	}
+}
+
+// changeCQLPassword makes desired the password of the cluster's default CQL user.
+// A desired password that already logs in is left alone, so a retry after a lost reply is a no-op.
+// The current one is the last one the provider knew, or else the generated one.
+func changeCQLPassword(ctx context.Context, c *scylla.Client, cql CQLClient, d *schema.ResourceData, current, desired string) error {
+	if cql == nil {
+		return errors.New("this build of the provider has no CQL client")
+	}
+	conn, err := c.Connect(ctx, int64(d.Get("cluster_id").(int)))
+	if err != nil {
+		return fmt.Errorf("cannot read the cluster's connection information: %w", err)
+	}
+	hosts, username := cqlHosts(conn), conn.Credentials.Username
+	if len(hosts) == 0 {
+		return errors.New("the cluster has no CQL hosts")
+	}
+	if cql.Login(ctx, hosts, username, desired) == nil {
+		return nil
+	}
+	if current == "" {
+		current = conn.Credentials.Password
+	}
+	return cql.ChangePassword(ctx, hosts, username, current, desired)
+}
+
+// cqlHosts returns the nodes of every datacenter: their DNS names, or else the IPs the cluster
+// broadcasts, public or private. Connect already drops empty entries.
+func cqlHosts(conn *model.ClusterConnectionInformation) []string {
+	var hosts []string
+	for _, dc := range conn.Datacenters {
+		switch {
+		case len(dc.DNS) > 0:
+			hosts = append(hosts, dc.DNS...)
+		case strings.EqualFold(conn.BroadcastType, "PRIVATE"):
+			hosts = append(hosts, dc.PrivateIP...)
+		default:
+			hosts = append(hosts, dc.PublicIP...)
+		}
+	}
+	return hosts
 }
 
 // NewOfflineClient returns the client the provider's resources expect as their

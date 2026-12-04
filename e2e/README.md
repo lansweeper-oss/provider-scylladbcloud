@@ -48,6 +48,7 @@ need the variables below as repository variables.
 | `aws-connection` | aws | token + `SCYLLADB_E2E_TGW_*` |
 | `aws-vpc-peering` | aws | token + `SCYLLADB_E2E_PEER_*` |
 | `serverlesscluster` | serverless | token (free tier; serverless is a WIP in ScyllaDB Cloud) |
+| `cql-password-rotation` (cluster-scoped only) | cql | token, python3, and CQL (port 9042) reachable from where the test runs |
 
 ### AWS variables
 

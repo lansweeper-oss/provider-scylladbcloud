@@ -125,7 +125,7 @@ func main() {
 	log := newLogger(cli.Debug)
 
 	// One upstream provider instance serves both scopes.
-	tfProvider := scyllaprovider.New(context.Background())
+	tfProvider := scyllaprovider.New(context.Background(), scyllaprovider.WithCQLClient(clients.CQLClient{}))
 	clusterProvider := config.GetProvider(tfProvider)
 	namespacedProvider := config.GetProviderNamespaced(tfProvider)
 

@@ -116,18 +116,53 @@ so `seeds` and `connectionString` only work from a peered network.
 
 #### Password rotation
 
-The secret holds the password ScyllaDB Cloud generated for the default `scylla` user
-when the cluster was created. The provider fetches it once and never again,
-so it doesn't cost an API call on every reconcile.
+The secret starts with the password ScyllaDB Cloud generated for the default `scylla` user
+when the cluster was created. The provider fetches it once, so it doesn't cost an API call on every reconcile.
 
-Fetching it more often wouldn't help.
-The ScyllaDB Cloud API has no call to change or reset that password,
-so the only way to rotate it is `ALTER ROLE scylla WITH PASSWORD '...'` over CQL.
-The API's connect endpoint, where the credentials come from, doesn't see that change:
-it keeps returning the original password, which no longer works.
+The ScyllaDB Cloud API can't change that password: the only way is `ALTER ROLE` over CQL,
+and the API's connect endpoint keeps returning the generated password afterwards.
+So, to rotate it, let the provider run the `ALTER ROLE`: put the new password in a secret of your own
+and point `passwordSecretRef` at it.
 
-If you rotate the password with `ALTER ROLE`, the secret goes stale and you have to manage the new password yourself,
-for example in a secret of your own.
+```yaml
+apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
+kind: Cluster
+metadata:
+  name: prod
+spec:
+  forProvider:
+    # ...
+    passwordSecretRef:
+      name: prod-cql-password
+      key: password
+  writeConnectionSecretToRef:
+    name: prod-cql
+```
+
+When that password differs from the one in the connection secret, the provider logs in with the current
+password, changes it, and then updates `password` and `connectionString` in the connection secret.
+On a new cluster this happens on the first update after the create, since the API can't take a password
+at creation. While a desired password is set, the connection secret never holds the generated one:
+on a new cluster, `password` and `connectionString` only show up once your password is in place.
+To rotate again, change the value in your secret.
+Crossplane doesn't watch referenced secrets, so the provider picks the change up on its next poll.
+
+Things to know:
+
+- The provider must reach the cluster's CQL port (9042) from where it runs.
+  For a public cluster (`enableVpcPeering: false`), add the provider's egress IP with an `AllowListRule`.
+  For a cluster with VPC peering, the default, the provider has to run in a network peered with it.
+  Clusters that only accept TLS connections aren't supported yet.
+- Until the change works, the cluster doesn't sync and other updates to it wait.
+- Don't change the password with `ALTER ROLE` yourself while `passwordSecretRef` is set.
+  If the provider can log in with neither the desired password nor the last one it knew,
+  it can't change it: run `ALTER ROLE` to set the desired password and the provider picks it up.
+- The provider keeps the current password in memory only. After a restart,
+  it logs in once per cluster to check whether the desired password works.
+- The connection secret also gets an `attribute.password` key, a copy of your desired password.
+  Upjet writes every sensitive attribute of the resource there and has no way to leave one out;
+  the provider needs the attribute to read your secret.
+  Use `password`, which is the one that works: the two only differ while a change is pending or failing.
 
 ### Simulating changes
 

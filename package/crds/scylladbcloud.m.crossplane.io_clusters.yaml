@@ -128,6 +128,21 @@ spec:
                     description: |-
                       The instance type for cluster nodes (e.g. i8g.large). Required for Standard clusters. Must not be set when the scaling block is present, in which case it reads back as empty: the control plane picks the instance from the scaling policy and changes it as the cluster scales.
                     type: string
+                  passwordSecretRef:
+                    description: The password to set for the cluster's default CQL
+                      user, instead of the generated one. The provider sets it with
+                      ALTER ROLE over CQL, so it needs network access to the cluster's
+                      CQL port.
+                    properties:
+                      key:
+                        type: string
+                      name:
+                        description: Name of the secret.
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
                   region:
                     description: |-
                       The cloud region to deploy the cluster in (e.g. us-east-1).
@@ -276,6 +291,21 @@ spec:
                     description: |-
                       The instance type for cluster nodes (e.g. i8g.large). Required for Standard clusters. Must not be set when the scaling block is present, in which case it reads back as empty: the control plane picks the instance from the scaling policy and changes it as the cluster scales.
                     type: string
+                  passwordSecretRef:
+                    description: The password to set for the cluster's default CQL
+                      user, instead of the generated one. The provider sets it with
+                      ALTER ROLE over CQL, so it needs network access to the cluster's
+                      CQL port.
+                    properties:
+                      key:
+                        type: string
+                      name:
+                        description: Name of the secret.
+                        type: string
+                    required:
+                    - key
+                    - name
+                    type: object
                   region:
                     description: |-
                       The cloud region to deploy the cluster in (e.g. us-east-1).
@@ -452,8 +482,7 @@ spec:
                     format: int64
                     type: integer
                   cqlUsername:
-                    description: |-
-                      The username of the cluster's default CQL user.
+                    description: The username of the cluster's default CQL user.
                     type: string
                   datacenter:
                     description: |-

@@ -23,6 +23,7 @@ on:
           - cluster/aws-connection
           - cluster/aws-vpc-peering
           - cluster/serverlesscluster
+          - cluster/cql-password-rotation
       ref:
         description: Branch, tag or commit SHA to test
         type: string
