@@ -114,15 +114,15 @@ The username is also exposed in `status.atProvider.cqlUsername`.
 With VPC peering enabled (`enableVpcPeering`, the default), the node DNS names resolve to private IPs,
 so `seeds` and `connectionString` only work from a peered network.
 
-#### Password rotation
+#### BYOP (bring your own password) and credentials rotation
 
 The secret starts with the password ScyllaDB Cloud generated for the default `scylla` user
 when the cluster was created. The provider fetches it once, so it doesn't cost an API call on every reconcile.
 
 The ScyllaDB Cloud API can't change that password: the only way is `ALTER ROLE` over CQL,
 and the API's connect endpoint keeps returning the generated password afterwards.
-So, to rotate it, let the provider run the `ALTER ROLE`: put the new password in a secret of your own
-and point `passwordSecretRef` at it.
+So, to use a password of your own instead, or to rotate it, let the provider run the `ALTER ROLE`:
+put the password in a secret of your own and point `passwordSecretRef` at it.
 
 ```yaml
 apiVersion: scylladbcloud.m.crossplane.io/v1alpha1
@@ -139,13 +139,19 @@ spec:
     name: prod-cql
 ```
 
+A cluster-scoped `Cluster` (`scylladbcloud.crossplane.io`) also needs `namespace` in `passwordSecretRef`.
+
 When that password differs from the one in the connection secret, the provider logs in with the current
 password, changes it, and then updates `password` and `connectionString` in the connection secret.
 On a new cluster this happens on the first update after the create, since the API can't take a password
 at creation. While a desired password is set, the connection secret never holds the generated one:
 on a new cluster, `password` and `connectionString` only show up once your password is in place.
 To rotate again, change the value in your secret.
-Crossplane doesn't watch referenced secrets, so the provider picks the change up on its next poll.
+Crossplane doesn't watch referenced secrets, so the provider picks the change up on its next poll
+(`--poll`, 10 minutes by default). To apply it right away, change any annotation of the `Cluster`, e.g.
+`kubectl annotate --overwrite -n <namespace> clusters.scylladbcloud.m.crossplane.io/prod rotated-at="$(date +%s)"`.
+Keep `passwordSecretRef` set once you've used it. Removing it leaves the password as it is, but after a provider
+restart the connection secret goes back to the generated password, which no longer works.
 
 Things to know:
 
